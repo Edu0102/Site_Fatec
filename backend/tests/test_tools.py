@@ -8,7 +8,7 @@ KEYS = {"id", "name", "description", "url", "category", "icon", "createdBy", "op
 
 
 def other_user(app, email="bia@test.com"):
-    # A second logged-in basic user with its own cookies
+    # Um segundo usuário básico logado, com cookies próprios
     c = app.test_client()
     register(c, email=email, name="Bia")
     login(c, email=email)

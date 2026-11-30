@@ -3,14 +3,14 @@ from repositories import utc_now
 
 
 def _to_dict(r):
-    """Tool row (joined with the user's usage) → JSON-ready dict."""
+    """Linha de ferramenta (unida ao uso do usuário) → dict pronto para JSON."""
     return {"id": r["tool_id"], "name": r["tool_name"], "description": r["tool_description"], "url": r["tool_url"],
             "category": r["tool_category"], "icon": r["tool_icon"], "createdBy": r["created_by"],
             "opens": r["open_count"] or 0, "lastOpenedAtUtc": r["last_opened_at_utc"]}
 
 
 def get_all(user_id):
-    """Every tool, with how often this user opened it."""
+    """Todas as ferramentas, com a frequência com que este usuário as abriu."""
     rows = get_db().execute('SELECT t.*, u.open_count, u.last_opened_at_utc FROM "Tool" t '
                             'LEFT JOIN "ToolUsage" u ON u.tool_id = t.tool_id AND u.user_id = ? ORDER BY t.tool_id',
                             (user_id,)).fetchall()
@@ -18,7 +18,7 @@ def get_all(user_id):
 
 
 def add(user_id, name, description, url, category, icon):
-    """Insert a tool created by user_id and return its id."""
+    """Insere uma ferramenta criada por user_id e retorna seu id."""
     db = get_db()
     now = utc_now()
     cur = db.execute('INSERT INTO "Tool" (created_by, tool_name, tool_description, tool_url, tool_category, tool_icon, '
@@ -29,7 +29,7 @@ def add(user_id, name, description, url, category, icon):
 
 
 def _check(tool_id, user_id, role):
-    """"ok" if the user may change the tool (creator or admin), else "not_found" / "forbidden"."""
+    """"ok" se o usuário puder alterar a ferramenta (criador ou admin), senão "not_found" / "forbidden"."""
     row = get_db().execute('SELECT created_by FROM "Tool" WHERE tool_id = ?', (tool_id,)).fetchone()
     if row is None:
         return "not_found"
@@ -37,7 +37,7 @@ def _check(tool_id, user_id, role):
 
 
 def update(tool_id, user_id, role, name, description, url, category, icon):
-    """Change a tool: "ok", "not_found" or "forbidden"."""
+    """Altera uma ferramenta: "ok", "not_found" ou "forbidden"."""
     result = _check(tool_id, user_id, role)
     if result == "ok":
         db = get_db()
@@ -49,7 +49,7 @@ def update(tool_id, user_id, role, name, description, url, category, icon):
 
 
 def delete(tool_id, user_id, role):
-    """Delete a tool and its usage rows: "ok", "not_found" or "forbidden"."""
+    """Exclui uma ferramenta e suas linhas de uso: "ok", "not_found" ou "forbidden"."""
     result = _check(tool_id, user_id, role)
     if result == "ok":
         db = get_db()
@@ -60,7 +60,7 @@ def delete(tool_id, user_id, role):
 
 
 def record_open(tool_id, user_id):
-    """Count one more open of the tool by this user: "ok" or "not_found"."""
+    """Conta mais uma abertura da ferramenta por este usuário: "ok" ou "not_found"."""
     db = get_db()
     if db.execute('SELECT 1 FROM "Tool" WHERE tool_id = ?', (tool_id,)).fetchone() is None:
         return "not_found"

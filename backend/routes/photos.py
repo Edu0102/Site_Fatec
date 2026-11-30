@@ -10,7 +10,7 @@ NOT_FOUND = {"error": "Photo not found."}
 
 
 def image_type(data):
-    """The image MIME type from the file's first bytes; None if it is not JPEG, PNG or WebP."""
+    """O tipo MIME da imagem a partir dos primeiros bytes do arquivo; None se não for JPEG, PNG ou WebP."""
     if data.startswith(b"\xff\xd8\xff"):
         return "image/jpeg"
     if data.startswith(b"\x89PNG\r\n\x1a\n"):
@@ -23,7 +23,7 @@ def image_type(data):
 @bp.put("/me/photo")
 @login_required
 def save_my_photo():
-    """Upload or replace the logged-in user's photo (multipart field "photo")."""
+    """Envia ou substitui a foto do usuário logado (campo multipart "photo")."""
     file = request.files.get("photo")
     data = file.read(MAX_PHOTO_BYTES + 1) if file else b""
     if not data:
@@ -40,7 +40,7 @@ def save_my_photo():
 @bp.get("/users/<int:user_id>/photo")
 @login_required
 def get_photo(user_id):
-    """Any logged-in user may see a user's photo."""
+    """Qualquer usuário logado pode ver a foto de um usuário."""
     row = photos.get(user_id)
     if row is None:
         return jsonify(NOT_FOUND), 404
@@ -50,12 +50,12 @@ def get_photo(user_id):
 @bp.delete("/me/photo")
 @login_required
 def delete_my_photo():
-    """Remove the logged-in user's own photo."""
+    """Remove a própria foto do usuário logado."""
     return (jsonify(message="Photo deleted."), 200) if photos.delete(session["user_id"]) else (jsonify(NOT_FOUND), 404)
 
 
 @bp.delete("/users/<int:user_id>/photo")
 @role_required("admin")
 def delete_user_photo(user_id):
-    """Admins may remove anyone's photo (e.g. an inappropriate one)."""
+    """Admins podem remover a foto de qualquer um (por exemplo, uma imprópria)."""
     return (jsonify(message="Photo deleted."), 200) if photos.delete(user_id) else (jsonify(NOT_FOUND), 404)

@@ -10,7 +10,7 @@ bp = Blueprint("standard_checks", __name__)
 @bp.get("/pops/<int:pop_id>/standard-checks")
 @login_required
 def list_standard_checks(pop_id):
-    """A POP's standard checks, if the user may see the POP."""
+    """As verificações padrão de um POP, se o usuário puder ver o POP."""
     if pops.get_visible(pop_id, session["user_id"], current_user()["user_role"]) is None:
         return jsonify(POP_UNAVAILABLE), 404
     return jsonify(standard_checks.list_for_pop(pop_id))
@@ -19,7 +19,7 @@ def list_standard_checks(pop_id):
 @bp.post("/pops/<int:pop_id>/standard-checks")
 @login_required
 def create_standard_check(pop_id):
-    """Add a standard check to a POP; the admin check is done against the database."""
+    """Adiciona uma verificação padrão a um POP; a verificação de admin é feita no banco de dados."""
     check_text, check_order = json_field("checkText").strip(), json_int("checkOrder")
     if not check_text:
         return jsonify(error="Check text is required."), 400
@@ -35,7 +35,7 @@ def create_standard_check(pop_id):
 @bp.put("/standard-checks/<int:check_id>")
 @role_required("admin")
 def update_standard_check(check_id):
-    """Admins fix a check's text or order."""
+    """Admins corrigem o texto ou a ordem de uma verificação."""
     check_text, check_order = json_field("checkText").strip(), json_int("checkOrder")
     if not check_text:
         return jsonify(error="Check text is required."), 400
@@ -49,7 +49,7 @@ def update_standard_check(check_id):
 @bp.delete("/standard-checks/<int:check_id>")
 @role_required("admin")
 def delete_standard_check(check_id):
-    """Admins delete a check; its ticks disappear from existing checklists too."""
+    """Admins excluem uma verificação; as marcações dela também somem dos checklists existentes."""
     if not standard_checks.delete(check_id):
         return jsonify(error="Standard check not found."), 404
     return jsonify(message="Standard check deleted.")

@@ -4,7 +4,7 @@ from tests.conftest import give_access, login, login_admin, login_basic, make_po
 
 
 def send(client, description="Slow page", **extra):
-    # POST /feedback with a description and optional extra fields
+    # POST /feedback com uma descrição e campos extras opcionais
     return client.post("/api/feedback", json={"description": description, **extra})
 
 
@@ -38,7 +38,7 @@ def test_send_with_visible_pop(app, client):
 
 def test_send_pop_without_access(app, client):
     login_basic(client)
-    pop = make_pop(app)  # published, but this user has no department access
+    pop = make_pop(app)  # publicado, mas este usuário não tem acesso por departamento
     r = send(client, popId=pop)
     assert r.status_code == 404 and r.json == {"error": "POP not found or not available."}
 
@@ -70,7 +70,7 @@ def test_list_scoped_to_user_and_admin_sees_all(app, client):
     set_user(app, "ana@test.com", user_role="admin")
     login(client)
     items = client.get("/api/feedback").json
-    assert [i["description"] for i in items] == ["from bob", "from ana"]  # newest first
+    assert [i["description"] for i in items] == ["from bob", "from ana"]  # do mais recente para o mais antigo
     assert [i["userId"] for i in items] == [2, 1]
 
 
@@ -98,7 +98,7 @@ def test_answer_validation_and_not_found(app, client):
     login_admin(app, client)
     r = client.post("/api/feedback/1/answer", json={"answer": "   "})
     assert r.status_code == 400 and r.json == {"error": "Answer is required."}
-    r = client.post("/api/feedback/999/answer", json={"answer": "   "})  # validation comes first
+    r = client.post("/api/feedback/999/answer", json={"answer": "   "})  # a validação vem primeiro
     assert r.status_code == 400 and r.json == {"error": "Answer is required."}
     r = client.post("/api/feedback/999/answer", json={"answer": "x"})
     assert r.status_code == 404 and r.json == {"error": "Feedback not found."}

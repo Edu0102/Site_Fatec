@@ -5,7 +5,7 @@ from repositories import tags, utc_now
 
 
 def to_dicts(rows):
-    """Link rows → JSON-ready dicts, with their filters."""
+    """Linhas de links → dicts prontos para JSON, com seus filtros."""
     names = tags.names_for("link", [r["link_id"] for r in rows])
     return [{"id": r["link_id"], "title": r["link_title"], "description": r["link_description"], "url": r["link_path"],
              "subject": r["link_subject"], "tags": names.get(r["link_id"], []), "createdAtUtc": r["created_at_utc"],
@@ -13,12 +13,12 @@ def to_dicts(rows):
 
 
 def get_all():
-    """Every link, by title."""
+    """Todos os links, por título."""
     return to_dicts(get_db().execute('SELECT * FROM "Link" ORDER BY link_title COLLATE NOCASE, link_id').fetchall())
 
 
 def _save(sql, params, link_id_or_none, tag_names):
-    """Run the insert/update plus the tags in one transaction; (cursor, None) or (None, "conflict")."""
+    """Executa o insert/update e as tags em uma transação; (cursor, None) ou (None, "conflict")."""
     db = get_db()
     try:
         cur = db.execute(sql, params)
@@ -35,7 +35,7 @@ def _save(sql, params, link_id_or_none, tag_names):
 
 
 def add(title, description, url, subject, tag_names):
-    """Insert a link with its filters; its id, or "conflict" if another link has the URL."""
+    """Insere um link com seus filtros; retorna seu id, ou "conflict" se outro link já tiver a URL."""
     now = utc_now()
     cur, error = _save('INSERT INTO "Link" (link_title, link_description, link_path, link_subject, created_at_utc, '
                        'updated_at_utc) VALUES (?, ?, ?, ?, ?, ?)', (title, description, url, subject, now, now),
@@ -44,7 +44,7 @@ def add(title, description, url, subject, tag_names):
 
 
 def update(link_id, title, description, url, subject, tag_names):
-    """Change a link and its filters: "ok", "not_found" or "conflict" (another link has the URL)."""
+    """Altera um link e seus filtros: "ok", "not_found" ou "conflict" (outro link já tem a URL)."""
     cur, error = _save('UPDATE "Link" SET link_title = ?, link_description = ?, link_path = ?, link_subject = ?, '
                        'updated_at_utc = ? WHERE link_id = ?', (title, description, url, subject, utc_now(), link_id),
                        link_id, tag_names)
@@ -52,7 +52,7 @@ def update(link_id, title, description, url, subject, tag_names):
 
 
 def delete(link_id):
-    """Delete a link, taking it off POPs and filters; False if it didn't exist."""
+    """Exclui um link, removendo-o dos POPs e filtros; False se não existia."""
     db = get_db()
     db.execute('DELETE FROM "PopLink" WHERE link_id = ?', (link_id,))
     tags.clear_for("link", link_id)

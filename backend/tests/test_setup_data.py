@@ -6,7 +6,7 @@ def test_reset_password_changes_login(app, client):
     register(client)
     login(client)
     assert reset_password(app, "ANA@test.com", "novasenha99") is True
-    assert client.get("/api/auth/me").status_code == 401          # old session dropped
+    assert client.get("/api/auth/me").status_code == 401          # sessão antiga descartada
     assert login(client, password="mypassword123").status_code == 401
     assert login(client, password="novasenha99").status_code == 200
 

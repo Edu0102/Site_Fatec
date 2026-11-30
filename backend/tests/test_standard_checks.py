@@ -62,7 +62,7 @@ def test_validation_runs_before_admin_check(app, body, message):
 
 def test_visibility(app):
     admin = login_admin(app, app.test_client(), "ana@test.com")
-    bob = login_basic(app.test_client(), "bob@test.com")  # user id 2
+    bob = login_basic(app.test_client(), "bob@test.com")  # id de usuário 2
     published = make_pop(app, title="Published")
     draft = make_pop(app, status="draft", title="Draft")
     admin.post(url(published), json={"checkText": "x", "checkOrder": 1})

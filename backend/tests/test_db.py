@@ -83,7 +83,7 @@ def test_old_link_and_phone_tables_migrated(tmp_path):
     con.execute(OLD_USER_TABLE)
     con.executescript(OLD_LINK_PHONE_POP)
     con.close()
-    for _ in range(2):  # the second start must be a no-op
+    for _ in range(2):  # a segunda inicialização não deve fazer nada
         create_app({"TESTING": True, "SECRET_KEY": "test", "DATABASE": path})
     con = sqlite3.connect(path)
     con.execute("PRAGMA foreign_keys = ON")
@@ -94,7 +94,7 @@ def test_old_link_and_phone_tables_migrated(tmp_path):
     assert con.execute("PRAGMA foreign_key_check").fetchall() == []
     assert con.execute('SELECT pp.phone_id FROM "PopPhone" pp JOIN "PhoneNumber" p USING (phone_id)').fetchall() == [(9,)]
     assert "PhoneNumber_old" not in _tables(path)
-    con.execute('INSERT INTO "PhoneNumber" (contact_name, phone_number) VALUES (?, ?)', ("Outro", "1234"))  # no longer UNIQUE
+    con.execute('INSERT INTO "PhoneNumber" (contact_name, phone_number) VALUES (?, ?)', ("Outro", "1234"))  # não é mais UNIQUE
     con.close()
 
 
@@ -104,7 +104,7 @@ def test_phone_migration_resumes_after_a_stop(tmp_path):
     con.execute(OLD_USER_TABLE)
     con.executescript(OLD_LINK_PHONE_POP)
     con.execute("PRAGMA legacy_alter_table = ON")
-    con.execute('ALTER TABLE "PhoneNumber" RENAME TO "PhoneNumber_old"')  # the step before a crash
+    con.execute('ALTER TABLE "PhoneNumber" RENAME TO "PhoneNumber_old"')  # o passo antes de uma falha
     con.close()
     create_app({"TESTING": True, "SECRET_KEY": "test", "DATABASE": path})
     con = sqlite3.connect(path)

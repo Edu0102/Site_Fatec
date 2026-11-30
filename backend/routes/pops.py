@@ -17,7 +17,7 @@ FILE_TYPES = {".pdf", ".doc", ".docx", ".xls", ".xlsx", ".ppt", ".pptx", ".odt",
 
 
 def _pop_fields(default_status):
-    """Validated POP fields from the JSON body, or an error response tuple."""
+    """Campos do POP validados a partir do corpo JSON, ou uma tupla de resposta de erro."""
     title = json_field("title").strip()
     if not title:
         return None, (jsonify(error="Title is required."), 400)
@@ -34,14 +34,14 @@ def _pop_fields(default_status):
 @bp.get("/pops")
 @login_required
 def list_pops():
-    """POPs this user may see (admins: all)."""
+    """POPs que o usuário pode ver (admins: todos)."""
     return jsonify(pops.list_visible(session["user_id"], current_user()["user_role"]))
 
 
 @bp.get("/pops/<int:pop_id>")
 @login_required
 def get_pop(pop_id):
-    """One POP, if this user may see it."""
+    """Um POP, se o usuário puder vê-lo."""
     pop = pops.get_visible_dict(pop_id, session["user_id"], current_user()["user_role"])
     return (jsonify(pop), 200) if pop else (jsonify(POP_UNAVAILABLE), 404)
 
@@ -49,7 +49,7 @@ def get_pop(pop_id):
 @bp.post("/pops")
 @role_required("admin")
 def create_pop():
-    """Admins create a POP; status defaults to draft."""
+    """Admins criam um POP; o status padrão é draft."""
     fields, error = _pop_fields("draft")
     if error:
         return error
@@ -59,7 +59,7 @@ def create_pop():
 @bp.put("/pops/<int:pop_id>")
 @role_required("admin")
 def update_pop(pop_id):
-    """Admins replace a POP's fields; status is required."""
+    """Admins substituem os campos de um POP; status é obrigatório."""
     fields, error = _pop_fields(None)
     if error:
         return error
@@ -71,7 +71,7 @@ def update_pop(pop_id):
 @bp.post("/pops/<int:pop_id>/archive")
 @role_required("admin")
 def archive_pop(pop_id):
-    """Admins archive a POP (POPs are never deleted)."""
+    """Admins arquivam um POP (POPs nunca são excluídos)."""
     if not pops.archive(session["user_id"], pop_id):
         return jsonify(NOT_FOUND), 404
     return jsonify(message="POP archived.")
@@ -80,9 +80,9 @@ def archive_pop(pop_id):
 @bp.put("/pops/<int:pop_id>/file")
 @role_required("admin")
 def upload_pop_file(pop_id):
-    """Admins attach (or replace) the POP's document (multipart field "file", 20 MB max)."""
+    """Admins anexam (ou substituem) o documento do POP (campo multipart "file", máximo de 20 MB)."""
     file = request.files.get("file")
-    name = os.path.basename((file.filename or "").replace("\\", "/")) if file else ""  # never trust a client path
+    name = os.path.basename((file.filename or "").replace("\\", "/")) if file else ""  # nunca confie em caminhos enviados pelo cliente
     if not name:
         return jsonify(error="File is required."), 400
     ext = os.path.splitext(name)[1].lower()
@@ -101,7 +101,7 @@ def upload_pop_file(pop_id):
     try:
         old = pops.set_file(session["user_id"], pop_id, stored, name, len(data))
     except Exception:
-        os.remove(os.path.join(folder, stored))  # don't leave a file no POP points to
+        os.remove(os.path.join(folder, stored))  # não deixe um arquivo que nenhum POP aponta
         raise
     if old and os.path.basename(old) == old and os.path.exists(os.path.join(folder, old)):
         os.remove(os.path.join(folder, old))
@@ -111,7 +111,7 @@ def upload_pop_file(pop_id):
 @bp.get("/pops/<int:pop_id>/file")
 @login_required
 def download_pop_file(pop_id):
-    """The POP's document, for anyone who may see the POP."""
+    """O documento do POP, para quem pode ver o POP."""
     pop = pops.get_visible(pop_id, session["user_id"], current_user()["user_role"])
     if pop is None:
         return jsonify(POP_UNAVAILABLE), 404

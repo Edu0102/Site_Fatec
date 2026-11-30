@@ -11,14 +11,14 @@ bp = Blueprint("users", __name__)
 @bp.get("/users")
 @login_required
 def list_users():
-    """Names of all active users."""
+    """Nomes de todos os usuários ativos."""
     return jsonify(users.active_names())
 
 
 @bp.post("/users")
 @role_required("admin")
 def create_user():
-    """Admins create a basic user after validating name, email and password."""
+    """Admins criam um usuário básico depois de validar nome, e-mail e senha."""
     name, email, password = json_field("name"), json_field("email"), json_field("password")
     if not name.strip() or not email.strip() or not password.strip():
         return jsonify(error="Name, email and password are required."), 400
@@ -35,7 +35,7 @@ def create_user():
 @bp.put("/users/<int:user_id>")
 @role_required("admin")
 def update_user(user_id):
-    """Admins change a user's name, email, role, active flag or password; never their own role or active flag."""
+    """Admins alteram nome, e-mail, papel, flag de ativo ou senha de um usuário; nunca o próprio papel ou flag de ativo."""
     body = json_body()
     if not {"name", "email", "role", "isActive", "password"} & set(body):
         return jsonify(error="Nothing to change."), 400
@@ -70,14 +70,14 @@ def update_user(user_id):
 @bp.get("/admin/users")
 @role_required("admin")
 def admin_list_users():
-    """Admins see every account with id, email, role and active flag."""
+    """Admins veem todas as contas com id, e-mail, papel e flag de ativo."""
     return jsonify(users.list_all())
 
 
 @bp.put("/me/password")
 @login_required
 def change_my_password():
-    """Change your own password; other devices are logged out, this one stays in."""
+    """Altera a própria senha; os outros dispositivos são desconectados, este continua conectado."""
     current, new = json_field("currentPassword"), json_field("newPassword")
     if not verify_password(current, current_user()["user_password_hash"]):
         return jsonify(error="Current password is wrong."), 400

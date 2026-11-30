@@ -17,10 +17,10 @@ def test_admin_user_list(app, client):
     assert client.get("/api/admin/users").status_code == 403
 
 
-# ---------- department members ----------
+# ---------- membros do departamento ----------
 
 def dept_with_member(app, client):
-    # Admin logged in; department 1 "FS" with Bia (user 2) as a member
+    # Admin logado; departamento 1 "FS" com a Bia (usuário 2) como membro
     login_admin(app, client)
     register(client, email="bia@test.com", name="Bia")
     client.post("/api/departments", json={"name": "Fiscal", "code": "fs"})
@@ -50,7 +50,7 @@ def test_remove_member_ends_pop_access(app, client):
     assert client.get("/api/departments/1/members").json == []
     r = client.delete("/api/departments/1/members/2")
     assert r.status_code == 404 and r.json == {"error": "This user is not in the department."}
-    assert client.post("/api/user-departments", json={"userId": 2, "departmentId": 1}).status_code == 200  # can rejoin
+    assert client.post("/api/user-departments", json={"userId": 2, "departmentId": 1}).status_code == 200  # pode entrar de novo
     login(bia, "bia@test.com")
     assert bia.delete("/api/departments/1/members/2").status_code == 403
 
@@ -63,8 +63,8 @@ def test_change_own_password(app, client):
     login(other_device)
     r = client.put("/api/me/password", json={"currentPassword": "mypassword123", "newPassword": "a-new-password"})
     assert r.status_code == 200 and r.json == {"message": "Password changed."}
-    assert client.get("/api/auth/me").status_code == 200        # this session stays logged in
-    assert other_device.get("/api/auth/me").status_code == 401  # other devices are logged out
+    assert client.get("/api/auth/me").status_code == 200        # esta sessão continua logada
+    assert other_device.get("/api/auth/me").status_code == 401  # os outros dispositivos são desconectados
     assert login(other_device).status_code == 401
     assert login(other_device, password="a-new-password").status_code == 200
 
@@ -76,7 +76,7 @@ def test_change_own_password_errors(app, client):
     assert r.status_code == 400 and r.json == {"error": "Current password is wrong."}
     r = client.put("/api/me/password", json={"currentPassword": "mypassword123", "newPassword": "short"})
     assert r.status_code == 400 and r.json == {"error": "Password must have at least 8 characters."}
-    assert login(app.test_client()).status_code == 200  # nothing changed
+    assert login(app.test_client()).status_code == 200  # nada mudou
 
 
 # ---------- GET /api/checklists (admin) ----------

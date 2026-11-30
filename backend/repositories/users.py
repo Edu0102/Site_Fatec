@@ -5,26 +5,26 @@ from repositories import utc_now
 
 
 def get_by_email(email):
-    """Return the user row for an email, or None."""
+    """Retorna a linha do usuário para um e-mail, ou None."""
     return get_db().execute(
         'SELECT user_id, user_name, user_email, user_password_hash, user_role, is_active, user_session_version FROM "User" WHERE user_email = ?', (email,)).fetchone()
 
 
 def get_by_id(user_id):
-    """Return the user row for an id, or None."""
+    """Retorna a linha do usuário para um id, ou None."""
     return get_db().execute(
         'SELECT user_id, user_name, user_email, user_password_hash, user_role, is_active, user_session_version FROM "User" WHERE user_id = ?', (user_id,)).fetchone()
 
 
 def bump_session_version(user_id):
-    """Invalidate every cookie issued to this user so far."""
+    """Invalida todos os cookies já emitidos para este usuário."""
     db = get_db()
     db.execute('UPDATE "User" SET user_session_version = user_session_version + 1 WHERE user_id = ?', (user_id,))
     db.commit()
 
 
 def add(name, email, password_hash):
-    """Insert a new active basic user and return its id; False when the email is already registered."""
+    """Insere um novo usuário básico ativo e retorna seu id; False quando o e-mail já estiver cadastrado."""
     db = get_db()
     now = utc_now()
     try:
@@ -39,13 +39,13 @@ def add(name, email, password_hash):
 
 
 def active_names():
-    """Names of all active users (NULL names skipped)."""
+    """Nomes de todos os usuários ativos (nomes NULL ignorados)."""
     rows = get_db().execute('SELECT user_name FROM "User" WHERE is_active = 1').fetchall()
     return [r["user_name"] for r in rows if r["user_name"] is not None]
 
 
 def is_active_admin(user_id):
-    """True if the user is an active admin in the database (not trusting the cookie)."""
+    """True se o usuário for um admin ativo no banco (sem confiar no cookie)."""
     row = get_db().execute(
         'SELECT COUNT(*) FROM "User" WHERE user_id = ? AND user_role = \'admin\' AND is_active = 1',
         (user_id,)).fetchone()
@@ -53,7 +53,7 @@ def is_active_admin(user_id):
 
 
 def update(user_id, role, is_active, password_hash, end_sessions):
-    """Change only the given fields (None = keep); end_sessions logs the user out everywhere. False if no such user."""
+    """Altera apenas os campos informados (None = mantém); end_sessions desconecta o usuário em todos os lugares. False se o usuário não existir."""
     db = get_db()
     cur = db.execute(
         'UPDATE "User" SET user_role = COALESCE(?, user_role), is_active = COALESCE(?, is_active), '
@@ -65,7 +65,7 @@ def update(user_id, role, is_active, password_hash, end_sessions):
 
 
 def update_profile(user_id, name, email):
-    """Change name and/or email (None = keep): "ok", "not_found" or "conflict" (email used by someone else)."""
+    """Altera nome e/ou e-mail (None = mantém): "ok", "not_found" ou "conflict" (e-mail usado por outra pessoa)."""
     db = get_db()
     try:
         cur = db.execute('UPDATE "User" SET user_name = COALESCE(?, user_name), user_email = COALESCE(?, user_email), '
@@ -77,8 +77,8 @@ def update_profile(user_id, name, email):
 
 
 def list_all():
-    """Every account for the admin screen, by name (never the password hash), each with its memberships
-    that are not revoked or expired (scheduled ones included)."""
+    """Todas as contas para a tela de admin, por nome (nunca o hash da senha), cada uma com seus vínculos
+    que não estejam revogados ou expirados (inclusive os agendados)."""
     db = get_db()
     rows = db.execute(
         'SELECT user_id, user_name, user_email, user_role, is_active FROM "User" ORDER BY user_name, user_id').fetchall()

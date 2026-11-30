@@ -4,7 +4,7 @@ UNAVAILABLE = {"error": "POP not found or not available."}
 
 
 def admin_and_basic(app, client):
-    # User 1 = admin (not logged in), user 2 = basic (logged in)
+    # Usuário 1 = admin (não logado), usuário 2 = básico (logado)
     register(client, email="admin@test.com")
     set_user(app, "admin@test.com", user_role="admin")
     login_basic(client, email="basic@test.com", name="Basic")

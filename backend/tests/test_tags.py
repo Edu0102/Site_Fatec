@@ -59,7 +59,7 @@ def test_set_for_reuses_existing_tag_ignoring_case(app):
     with app.app_context():
         tags.set_for("link", 1, ["federal", "Estadual"])
         assert tags.names_for("link", [1]) == {1: ["Estadual", "Federal"]}
-        tags.set_for("link", 1, ["Estadual"])  # replaces, doesn't add
+        tags.set_for("link", 1, ["Estadual"])  # substitui, não adiciona
         assert tags.names_for("link", [1]) == {1: ["Estadual"]}
         assert [t["name"] for t in tags.get_all("link")] == ["Estadual", "Federal"]
         assert tags.get_all("phone") == []
@@ -75,6 +75,6 @@ def test_json_tags(app):
 
 def test_lone_surrogate_tag_is_refused(client):
     login_admin(client.application, client)
-    raw = b'{"title": "A", "url": "https://a.com", "tags": ["\\ud800"]}'  # JSON escape for a lone surrogate
+    raw = b'{"title": "A", "url": "https://a.com", "tags": ["\\ud800"]}'  # escape JSON para um surrogate isolado
     resp = client.post("/api/links", data=raw, content_type="application/json")
     assert resp.status_code == 400

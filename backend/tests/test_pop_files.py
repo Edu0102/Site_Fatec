@@ -21,7 +21,7 @@ def test_upload_and_download(app, client):
     assert upload(client, pop).get_json() == {"message": "File saved."}
     got = client.get(f"/api/pops/{pop}")
     assert (got.json["fileName"], got.json["fileSize"]) == ("manual.pdf", len(PDF))
-    assert "filePath" not in got.json  # the stored name never leaves the server
+    assert "filePath" not in got.json  # o nome guardado nunca sai do servidor
     r = client.get(f"/api/pops/{pop}/file")
     assert r.status_code == 200 and r.data == PDF
     assert 'filename=manual.pdf' in r.headers["Content-Disposition"]
@@ -66,7 +66,7 @@ def test_only_admin_uploads_and_only_viewers_download(app, client):
     login(client, "admin@test.com")
     upload(client, pop)
     login(client, "basic@test.com")
-    assert client.get(f"/api/pops/{pop}/file").status_code == 404  # not shared with the user yet
+    assert client.get(f"/api/pops/{pop}/file").status_code == 404  # ainda não compartilhado com o usuário
     give_access(app, 2, pop)
     assert client.get(f"/api/pops/{pop}/file").status_code == 200
 

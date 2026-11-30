@@ -4,7 +4,7 @@ from db import get_db
 
 
 def list_for_pop(pop_id):
-    """Departments a POP is shared with, by name, with their access type."""
+    """Departamentos com os quais um POP é compartilhado, por nome, com o tipo de acesso."""
     rows = get_db().execute(
         'SELECT d.department_id, d.department_name, d.department_code, d.is_active, pd.access_type FROM "PopDepartment" pd '
         'JOIN "Department" d ON d.department_id = pd.department_id WHERE pd.pop_id = ? ORDER BY d.department_name',
@@ -13,7 +13,7 @@ def list_for_pop(pop_id):
 
 
 def assign(pop_id, department_id, access_type):
-    """Share a POP with a department: "ok", "not_found" or "conflict" (already shared)."""
+    """Compartilha um POP com um departamento: "ok", "not_found" ou "conflict" (já compartilhado)."""
     db = get_db()
     try:
         db.execute('INSERT INTO "PopDepartment" (pop_id, department_id, access_type) VALUES (?, ?, ?)',
@@ -29,7 +29,7 @@ def assign(pop_id, department_id, access_type):
 
 
 def remove(pop_id, department_id):
-    """Stop sharing a POP with a department; False if it wasn't shared."""
+    """Deixa de compartilhar um POP com um departamento; False se ele não estava compartilhado."""
     db = get_db()
     cur = db.execute('DELETE FROM "PopDepartment" WHERE pop_id = ? AND department_id = ?', (pop_id, department_id))
     db.commit()

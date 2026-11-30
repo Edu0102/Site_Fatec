@@ -1,4 +1,4 @@
-"""Lista telefônica contacts (table "PhoneNumber", kept for PopPhone)."""
+"""Contatos da Lista telefônica (tabela "PhoneNumber", mantida para o PopPhone)."""
 import sqlite3
 
 from db import get_db
@@ -10,7 +10,7 @@ ORDER = ' ORDER BY p.contact_name COLLATE NOCASE, p.phone_id'
 
 
 def _to_dicts(rows):
-    """Contact rows → JSON-ready dicts, with their filters."""
+    """Linhas de contatos → dicts prontos para JSON, com seus filtros."""
     names = tags.names_for("phone", [r["phone_id"] for r in rows])
     return [{"id": r["phone_id"], "name": r["contact_name"], "departmentId": r["department_id"],
              "department": r["department_name"], "extension": r["phone_extension"], "phoneNumber": r["phone_number"],
@@ -19,19 +19,19 @@ def _to_dicts(rows):
 
 
 def get_all():
-    """Every contact, by name."""
+    """Todos os contatos, por nome."""
     return _to_dicts(get_db().execute(SELECT + ORDER).fetchall())
 
 
 def get_for_pop(pop_id):
-    """The contacts assigned to a POP, by name."""
+    """Os contatos vinculados a um POP, por nome."""
     rows = get_db().execute(SELECT + 'JOIN "PopPhone" pp ON pp.phone_id = p.phone_id WHERE pp.pop_id = ?' + ORDER,
                             (pop_id,)).fetchall()
     return _to_dicts(rows)
 
 
 def _save(sql, params, phone_id, tag_names):
-    """Run the write plus the tags in one transaction; (cursor, None) or (None, "bad_department")."""
+    """Executa a escrita e as tags em uma transação; (cursor, None) ou (None, "bad_department")."""
     db = get_db()
     try:
         cur = db.execute(sql, params)
@@ -47,7 +47,7 @@ def _save(sql, params, phone_id, tag_names):
 
 
 def add(name, department_id, extension, phone_number, email, tag_names):
-    """Insert a contact; its id, or "bad_department" if the department doesn't exist."""
+    """Insere um contato; retorna seu id, ou "bad_department" se o departamento não existir."""
     now = utc_now()
     cur, error = _save('INSERT INTO "PhoneNumber" (contact_name, department_id, phone_extension, phone_number, '
                        'contact_email, created_at_utc, updated_at_utc) VALUES (?, ?, ?, ?, ?, ?, ?)',
@@ -56,7 +56,7 @@ def add(name, department_id, extension, phone_number, email, tag_names):
 
 
 def update(phone_id, name, department_id, extension, phone_number, email, tag_names):
-    """Change a contact: "ok", "not_found" or "bad_department"."""
+    """Altera um contato: "ok", "not_found" ou "bad_department"."""
     cur, error = _save('UPDATE "PhoneNumber" SET contact_name = ?, department_id = ?, phone_extension = ?, '
                        'phone_number = ?, contact_email = ?, updated_at_utc = ? WHERE phone_id = ?',
                        (name, department_id, extension, phone_number, email, utc_now(), phone_id), phone_id, tag_names)
@@ -64,7 +64,7 @@ def update(phone_id, name, department_id, extension, phone_number, email, tag_na
 
 
 def delete(phone_id):
-    """Delete a contact, taking it off POPs and filters; False if it didn't exist."""
+    """Exclui um contato, removendo-o dos POPs e filtros; False se não existia."""
     db = get_db()
     db.execute('DELETE FROM "PopPhone" WHERE phone_id = ?', (phone_id,))
     tags.clear_for("phone", phone_id)

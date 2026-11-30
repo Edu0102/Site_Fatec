@@ -5,8 +5,8 @@ from repositories import utc_now
 
 
 def assign(user_id, department_id, access_type, valid_from=None, expires_at=None):
-    """Add a user to a department from valid_from (default now) until expires_at (default never):
-    "ok", "not_found" (no such user/department) or "conflict" (already has a current or scheduled membership)."""
+    """Adiciona um usuário a um departamento a partir de valid_from (padrão: agora) até expires_at (padrão: nunca):
+    "ok", "not_found" (usuário/departamento inexistente) ou "conflict" (já tem um vínculo atual ou agendado)."""
     db = get_db()
     now = utc_now()
     try:
@@ -25,7 +25,7 @@ def assign(user_id, department_id, access_type, valid_from=None, expires_at=None
 
 
 def list_for_user(user_id):
-    """The user's current departments (not revoked, started, not expired), by name."""
+    """Os departamentos atuais do usuário (não revogados, já iniciados e não expirados), por nome."""
     now = utc_now()
     rows = get_db().execute(
         'SELECT DISTINCT d.department_id, d.department_name, d.department_code, d.is_active, d.department_icon FROM "UserDepartment" ud '
@@ -36,7 +36,7 @@ def list_for_user(user_id):
 
 
 def colleagues(user_id):
-    """The user's current active departments, each with its current active members (no emails)."""
+    """Os departamentos ativos atuais do usuário, cada um com seus membros ativos atuais (sem e-mails)."""
     now = utc_now()
     result = []
     for dept in list_for_user(user_id):
@@ -54,7 +54,7 @@ def colleagues(user_id):
 
 
 def members(department_id):
-    """Current members of a department, by name."""
+    """Membros atuais de um departamento, por nome."""
     now = utc_now()
     rows = get_db().execute(
         'SELECT u.user_id, u.user_name, u.user_email, ud.access_type FROM "UserDepartment" ud '
@@ -65,7 +65,7 @@ def members(department_id):
 
 
 def remove(user_id, department_id):
-    """Revoke the user's active membership (kept as history); False if they weren't a member."""
+    """Revoga o vínculo ativo do usuário (mantido como histórico); False se ele não era membro."""
     db = get_db()
     now = utc_now()
     cur = db.execute(

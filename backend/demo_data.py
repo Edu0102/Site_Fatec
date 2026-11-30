@@ -14,19 +14,19 @@ from setup_data import create_admin, seed_tutorial
 ADMIN_EMAIL = "admin@demo.com"
 DEMO_PASSWORD = "Demo12345"
 
-DEPARTMENTS = [  # name, code, icon (values offered by the department form in centralpop.html)
+DEPARTMENTS = [  # nome, código, ícone (valores oferecidos pelo formulário de departamento em centralpop.html)
     ("Fiscal", "FIS", "bi-receipt"),
     ("Pessoal", "PES", "bi-people"),
     ("Contábil", "CON", "bi-journal-text"),
 ]
 
-COLLABORATORS = [  # name, email, departments (name, access type)
+COLLABORATORS = [  # nome, e-mail, departamentos (nome, tipo de acesso)
     ("Rafael Souza", "rafael.souza@demo.com", ["Fiscal"]),
     ("Beatriz Lima", "beatriz.lima@demo.com", ["Pessoal", "Contábil"]),
     ("Lucas Ferreira", "lucas.ferreira@demo.com", ["Fiscal", "Contábil"]),
 ]
 
-# title, description, version, category, department, checks, link titles, contact names
+# título, descrição, versão, categoria, departamento, verificações, títulos dos links, nomes dos contatos
 POPS = [
     ("Apuração do Simples Nacional", "Apuração mensal do DAS no PGDAS-D, com conferência da receita bruta.", "2.1", "POP",
      "Fiscal",
@@ -54,7 +54,7 @@ POPS = [
      ["eSocial", "Caixa FGTS"], ["Carlos Mendes"]),
 ]
 
-LINKS = [  # title, description, url, subject, tags
+LINKS = [  # título, descrição, url, assunto, tags
     ("Receita Federal", "Portal da Receita Federal do Brasil.", "https://www.gov.br/receitafederal/pt-br",
      "Tributos federais", ["Federal"]),
     ("Portal do Simples Nacional", "Apuração e consulta do Simples Nacional.",
@@ -67,7 +67,7 @@ LINKS = [  # title, description, url, subject, tags
      "FGTS", ["Federal", "Trabalhista"]),
 ]
 
-PHONES = [  # name, department, extension, phone number, email, tags
+PHONES = [  # nome, departamento, ramal, número de telefone, e-mail, tags
     ("Juliana Prado", "Fiscal", "201", "(11) 90000-0001", "juliana.prado@exemplo.com.br", ["Matriz"]),
     ("Carlos Mendes", "Pessoal", "202", "(11) 90000-0002", "carlos.mendes@exemplo.com.br", ["Matriz"]),
     ("Helpdesk TI", "Contábil", "300", "(11) 90000-0003", "suporte@exemplo.com.br", ["Suporte"]),
@@ -76,7 +76,7 @@ PHONES = [  # name, department, extension, phone number, email, tags
     ("Renata Gomes", "Contábil", "203", "(11) 90000-0006", "renata.gomes@exemplo.com.br", ["Matriz"]),
 ]
 
-TOOLS = [  # name, description, url, category, icon
+TOOLS = [  # nome, descrição, url, categoria, ícone
     ("Portal gov.br", "Entrada única para os serviços do governo federal.", "https://www.gov.br", "Sites úteis", "bi-globe2"),
     ("Consulta de CNPJ", "Consulta o cadastro de um CNPJ na Receita Federal.",
      "https://solucoes.receita.fazenda.gov.br/servicos/cnpjreva/cnpjreva_solicitacao.asp", "Sites úteis", "bi-search"),
@@ -89,8 +89,8 @@ TOOLS = [  # name, description, url, category, icon
 
 
 def build(app):
-    """Fill the new database with the demo content, then the tutorial POP."""
-    create_admin(app, ADMIN_EMAIL, "Mariana Costa", DEMO_PASSWORD)  # own app context, so it runs before ours
+    """Preenche o novo banco com o conteúdo de demonstração e depois com o POP do tutorial."""
+    create_admin(app, ADMIN_EMAIL, "Mariana Costa", DEMO_PASSWORD)  # contexto de app próprio, então roda antes do nosso
     with app.app_context():
         admin = users.get_by_email(ADMIN_EMAIL)["user_id"]
         for name, code, icon in DEPARTMENTS:
@@ -134,7 +134,7 @@ def build(app):
 
 
 def main(argv):
-    """Create the demo database at argv[1]; 0 on success, 1 if the file already exists."""
+    """Cria o banco de demonstração em argv[1]; 0 em caso de sucesso, 1 se o arquivo já existir."""
     if len(argv) != 2:
         print("Uso: python demo_data.py CAMINHO_DO_BANCO")
         return 2
@@ -144,7 +144,7 @@ def main(argv):
         return 1
     os.makedirs(os.path.dirname(path), exist_ok=True)
     os.environ["FRCONT_DB"] = path
-    os.environ.setdefault("SECRET_KEY", "demo-only-not-secret")  # throwaway: this database is demo data only
+    os.environ.setdefault("SECRET_KEY", "demo-only-not-secret")  # descartável: este banco tem apenas dados de demonstração
     build(create_app())
     print(f"Banco de demonstração criado em {path}. Admin: {ADMIN_EMAIL} / senha {DEMO_PASSWORD}")
     return 0

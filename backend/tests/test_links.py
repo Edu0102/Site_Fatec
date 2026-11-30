@@ -33,7 +33,7 @@ def test_create_and_list(client):
     assert client.post("/api/links", json=RECEITA).get_json() == {"message": "Link created.", "id": 1}
     add_link(client, "abc", "http://b.com")
     rows = client.get("/api/links").get_json()
-    assert [r["title"] for r in rows] == ["abc", "Receita"]  # by title, ignoring case
+    assert [r["title"] for r in rows] == ["abc", "Receita"]  # por título, sem diferenciar maiúsculas
     receita = rows[1]
     assert set(receita) == {"id", "title", "description", "url", "subject", "tags", "createdAtUtc", "updatedAtUtc"}
     assert (receita["url"], receita["description"], receita["subject"]) == ("https://www.gov.br/receitafederal/", "d", "Cadastral")
@@ -72,7 +72,7 @@ def test_duplicate_url(client):
     assert resp.status_code == 409 and resp.get_json() == conflict
     resp = client.put("/api/links/2", json={"title": "B", "url": "https://a.com", "tags": ["Nova"]})
     assert resp.status_code == 409 and resp.get_json() == conflict
-    assert client.get("/api/tags/link").get_json() == []  # the failed save left nothing behind
+    assert client.get("/api/tags/link").get_json() == []  # o salvamento que falhou não deixou nada para trás
     assert len(client.get("/api/links").get_json()) == 2
 
 
@@ -98,7 +98,7 @@ def test_delete_link_in_pop_with_tags(app, client):
     assert client.delete("/api/links/1").get_json() == {"message": "Link deleted."}
     assert client.get(f"/api/pops/{pop}/links").get_json() == []
     assert client.get("/api/links").get_json() == []
-    assert len(client.get("/api/tags/link").get_json()) == 2  # filters stay
+    assert len(client.get("/api/tags/link").get_json()) == 2  # os filtros continuam
     resp = client.delete("/api/links/1")
     assert resp.status_code == 404 and resp.get_json() == {"error": "Link not found."}
 

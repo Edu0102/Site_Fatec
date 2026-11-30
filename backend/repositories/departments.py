@@ -5,7 +5,7 @@ from repositories import users, utc_now
 
 
 def get_all():
-    """All departments as {id, name, code, isActive, icon}."""
+    """Todos os departamentos como {id, name, code, isActive, icon}."""
     rows = get_db().execute(
         'SELECT department_id, department_name, department_code, is_active, department_icon FROM "Department"').fetchall()
     return [{"id": r["department_id"], "name": r["department_name"] or "", "code": r["department_code"] or "",
@@ -13,7 +13,7 @@ def get_all():
 
 
 def add(actor_user_id, name, code, icon):
-    """Insert a department if the actor is an active admin: "ok", "conflict" or "forbidden"."""
+    """Insere um departamento se quem executa for um admin ativo: "ok", "conflict" ou "forbidden"."""
     if not users.is_active_admin(actor_user_id):
         return "forbidden"
     db = get_db()
@@ -31,7 +31,7 @@ def add(actor_user_id, name, code, icon):
 
 
 def update(department_id, name, code, is_active, icon):
-    """Rename / recode / (de)activate a department; icon None keeps the current one. "ok", "not_found" or "conflict"."""
+    """Renomeia / recodifica / (des)ativa um departamento; icon None mantém o atual. "ok", "not_found" ou "conflict"."""
     db = get_db()
     try:
         cur = db.execute(

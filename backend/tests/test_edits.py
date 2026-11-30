@@ -6,7 +6,7 @@ SELF = {"error": "You can't change your own role or active status."}
 # ---------- PUT /api/users/{id} ----------
 
 def two_users(app, client):
-    # Admin (user 1, logged in) and basic user 2 (bia@test.com, not logged in)
+    # Admin (usuário 1, logado) e usuário básico 2 (bia@test.com, não logado)
     login_admin(app, client)
     register(client, email="bia@test.com", name="Bia")
 
@@ -97,7 +97,7 @@ def test_department_edit(app, client):
 # ---------- PUT / DELETE /api/standard-checks/{id} ----------
 
 def pop_with_checks(app, client):
-    # Admin logged in; a published POP with checks 1 ("First") and 2 ("Second")
+    # Admin logado; um POP publicado com as verificações 1 ("First") e 2 ("Second")
     login_admin(app, client)
     pop = make_pop(app)
     client.post(f"/api/pops/{pop}/standard-checks", json={"checkText": "First", "checkOrder": 1})
@@ -150,10 +150,10 @@ def test_checklist_delete(app, client):
     assert r.status_code == 404 and r.json == {"error": "Checklist not found."}
     client.post(f"/api/pops/{pop}/checklists", json={})
     login_admin(app, client, email="admin@test.com")
-    assert client.delete("/api/checklists/3").status_code == 404  # only the owner deletes
+    assert client.delete("/api/checklists/3").status_code == 404  # só o dono exclui
 
 
-# ---------- name and email ----------
+# ---------- nome e e-mail ----------
 
 def test_admin_edits_name_and_email(app, client):
     two_users(app, client)

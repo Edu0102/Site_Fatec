@@ -2,5 +2,5 @@ from datetime import datetime, timezone
 
 
 def utc_now():
-    """Current UTC time as ISO text, close to C#'s DateTime.UtcNow.ToString("o")."""
+    """Hora UTC atual como texto ISO, semelhante ao DateTime.UtcNow.ToString("o") do C#."""
     return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.%fZ")

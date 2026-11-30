@@ -14,7 +14,7 @@ from tests.conftest import register, login
 
 @pytest.fixture
 def server_log(tmp_path, monkeypatch):
-    """Point the server log at a temp folder; returns the log file path."""
+    """Aponta o log do servidor para uma pasta temporária; retorna o caminho do arquivo de log."""
     monkeypatch.setattr(paths, "locations", lambda: {"logs": str(tmp_path / "logs")})
     monkeypatch.delenv("PORTA", raising=False)
     return tmp_path / "logs" / "frcont.log"
@@ -87,7 +87,7 @@ def test_backup_copies_db_and_pops(app, tmp_path):
     os.makedirs(app.config["UPLOAD_FOLDER"], exist_ok=True)
     (Path(app.config["UPLOAD_FOLDER"]) / "pop-1-abc.pdf").write_bytes(b"%PDF")
     first = make_backup(app, str(tmp_path / "backups"))
-    second = make_backup(app, str(tmp_path / "backups"))      # same minute -> different folder
+    second = make_backup(app, str(tmp_path / "backups"))      # mesmo minuto -> pasta diferente
     assert first != second
     assert (Path(first) / "database.db").stat().st_size > 0
     assert (Path(first) / "Pop" / "pop-1-abc.pdf").read_bytes() == b"%PDF"

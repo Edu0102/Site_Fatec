@@ -11,8 +11,8 @@ CONFLICT = "This department code already exists."
 
 
 def _code_and_icon():
-    """Optional code (upper-cased, None when blank, so several departments can go without one) and icon
-    (a Bootstrap Icons name, None when missing or invalid)."""
+    """Código opcional (em maiúsculas, None quando vazio, para que vários departamentos possam ficar sem código) e ícone
+    (nome de um Bootstrap Icons, None quando ausente ou inválido)."""
     code = json_field("code").strip().upper() or None
     icon = json_field("icon").strip()
     return code, (icon if re.fullmatch(r"bi-[a-z0-9-]+", icon) else None)
@@ -21,14 +21,14 @@ def _code_and_icon():
 @bp.get("/departments")
 @login_required
 def list_departments():
-    """All departments, for any logged-in user."""
+    """Todos os departamentos, para qualquer usuário logado."""
     return jsonify(departments.get_all())
 
 
 @bp.post("/departments")
 @login_required
 def create_department():
-    """Create a department; the admin check is done against the database."""
+    """Cria um departamento; a verificação de admin é feita no banco de dados."""
     name = json_field("name").strip()
     if not name:
         return jsonify(error="Name is required."), 400
@@ -40,7 +40,7 @@ def create_department():
 @bp.put("/departments/<int:department_id>")
 @role_required("admin")
 def update_department(department_id):
-    """Admins rename, recode, re-icon or (de)activate a department; inactive departments stop granting POP access."""
+    """Admins renomeiam, recodificam, trocam o ícone ou (des)ativam um departamento; departamentos inativos deixam de dar acesso aos POPs."""
     name, is_active = json_field("name").strip(), json_bool("isActive")
     code, icon = _code_and_icon()
     if not name:

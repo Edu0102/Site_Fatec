@@ -1,5 +1,5 @@
-"""Security checks against a client that manipulates requests: roles, sessions, mass assignment, SQL injection,
-type confusion and the response headers. The SQL layer only uses ? placeholders; these tests pin that down."""
+"""Verificações de segurança contra um cliente que manipula requisições: papéis, sessões, atribuição em massa, injeção de SQL,
+tipos confusos e os cabeçalhos de resposta. A camada SQL usa apenas placeholders ?; estes testes garantem isso."""
 import sqlite3
 
 from itsdangerous import URLSafeTimedSerializer
@@ -15,23 +15,23 @@ def role_of(app, user_id):
 
 
 def test_only_an_admin_can_promote_or_demote(app, client):
-    login_basic(client)                                   # user 1, basic
-    register(client, email="bia@test.com", name="Bia")    # user 2, basic
-    for target in (1, 2):                                 # not even themselves, not anyone else
+    login_basic(client)                                   # usuário 1, básico
+    register(client, email="bia@test.com", name="Bia")    # usuário 2, básico
+    for target in (1, 2):                                 # nem ele mesmo, nem outra pessoa
         r = client.put(f"/api/users/{target}", json={"role": "admin"})
         assert r.status_code == 403 and r.json == {"error": "Forbidden."}
     assert role_of(app, 1) == role_of(app, 2) == "basic"
 
 
 def test_admin_promotes_and_demotes_others_but_never_themselves(app, client):
-    login_admin(app, client)                              # user 1, admin
-    register(client, email="bia@test.com", name="Bia")    # user 2
+    login_admin(app, client)                              # usuário 1, admin
+    register(client, email="bia@test.com", name="Bia")    # usuário 2
     assert client.put("/api/users/2", json={"role": "admin"}).json == {"message": "User updated."}
     assert role_of(app, 2) == "admin"
     assert client.put("/api/users/2", json={"role": "basic"}).status_code == 200
     assert role_of(app, 2) == "basic"
     r = client.put("/api/users/1", json={"role": "basic"})
-    assert r.status_code == 409 and role_of(app, 1) == "admin"  # there is always an admin left
+    assert r.status_code == 409 and role_of(app, 1) == "admin"  # sempre sobra um admin
 
 
 def test_role_values_are_checked(app, client):
@@ -51,7 +51,7 @@ def test_demoted_admin_loses_admin_routes_at_once(app, client):
     login(other, "bia@test.com")
     assert other.get("/api/admin/users").status_code == 200
     client.put("/api/users/2", json={"role": "basic"})
-    assert other.get("/api/admin/users").status_code == 403  # no new login needed: role is read from the database
+    assert other.get("/api/admin/users").status_code == 403  # não precisa de novo login: o papel é lido do banco
 
 
 def test_deactivated_admin_is_locked_out(app, client):
@@ -73,7 +73,7 @@ def test_tampered_or_forged_session_cookie_is_rejected(app, client):
     cookie = client.get_cookie("site_auth")
     client.set_cookie("site_auth", cookie.value[:-2] + ("AA" if not cookie.value.endswith("AA") else "BB"))
     assert client.get("/api/auth/me").status_code == 401
-    # a cookie signed with a guessed key, claiming to be user 1, is ignored too
+    # um cookie assinado com uma chave chutada, dizendo ser o usuário 1, também é ignorado
     forged = URLSafeTimedSerializer("not-the-key", salt="cookie-session", signer_kwargs={"key_derivation": "hmac", "digest_method": __import__("hashlib").sha1})
     client.set_cookie("site_auth", forged.dumps({"user_id": 1, "sv": 0}))
     assert client.get("/api/auth/me").status_code == 401
@@ -87,9 +87,9 @@ def test_sql_injection_payloads_are_plain_text(app, client):
     assert client.post("/api/links", json={"title": evil, "url": "https://a.com", "tags": [evil[:40]]}).status_code == 200
     assert client.post("/api/me/tasks", json={"text": evil}).status_code == 200
     assert client.post("/api/departments", json={"name": evil, "code": "1' OR '1'='1"}).status_code == 200
-    assert client.get("/api/links").json[0]["title"] == evil      # stored as text
+    assert client.get("/api/links").json[0]["title"] == evil      # guardado como texto
     assert client.get("/api/me/tasks").json[0]["text"] == evil
-    assert client.get("/api/auth/me").status_code == 200           # the User table is still there
+    assert client.get("/api/auth/me").status_code == 200           # a tabela User continua lá
     run_sql(app, 'SELECT 1 FROM "User"')
 
 
@@ -100,7 +100,7 @@ def test_ids_in_the_url_must_be_numbers(app, client):
 
 
 def test_json_routes_ignore_form_posts(app, client):
-    # a cross-site HTML form can only send form-encoded or text/plain bodies; JSON routes read them as empty
+    # um formulário HTML cross-site só consegue enviar corpos form-encoded ou text/plain; as rotas JSON os leem como vazios
     login_admin(app, client)
     r = client.post("/api/users", data={"name": "X", "email": "x@test.com", "password": "mypassword123"})
     assert r.status_code == 400

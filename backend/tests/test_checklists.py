@@ -2,12 +2,12 @@ from tests.conftest import give_access, login, make_pop, register, run_sql, set_
 
 
 def add_check(app, pop_id, text, order):
-    # Insert a standard check directly; returns its id
+    # Insere uma verificação padrão diretamente; retorna seu id
     return run_sql(app, 'INSERT INTO "StandardCheck" (pop_id, check_text, check_order) VALUES (?, ?, ?)', (pop_id, text, order))
 
 
 def setup_pop(app, client):
-    # User 1 (basic, logged in) with access to a published POP that has two checks
+    # Usuário 1 (básico, logado) com acesso a um POP publicado que tem duas verificações
     register(client)
     pop = make_pop(app)
     give_access(app, 1, pop)

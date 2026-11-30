@@ -1,21 +1,21 @@
-"""Filters (tags) of the Central de Links ("link") and Lista telefônica ("phone"); each page has its own list."""
+"""Filtros (tags) da Central de Links ("link") e da Lista telefônica ("phone"); cada página tem sua própria lista."""
 import sqlite3
 
 from db import get_db
 
-# scope -> (join table, item id column); table names never come from user input
+# escopo -> (tabela de ligação, coluna do id do item); nomes de tabela nunca vêm da entrada do usuário
 JOINS = {"link": ("LinkTag", "link_id"), "phone": ("PhoneTag", "phone_id")}
 
 
 def get_all(scope):
-    """The scope's filters as {id, name}, by name."""
+    """Os filtros do escopo como {id, name}, por nome."""
     rows = get_db().execute('SELECT tag_id, tag_name FROM "Tag" WHERE tag_scope = ? ORDER BY tag_name',
                             (scope,)).fetchall()
     return [{"id": r["tag_id"], "name": r["tag_name"]} for r in rows]
 
 
 def add(scope, name):
-    """Create a filter; its id, or "conflict" if the scope has it already (case-insensitive)."""
+    """Cria um filtro; retorna seu id, ou "conflict" se o escopo já o tiver (sem diferenciar maiúsculas)."""
     db = get_db()
     try:
         cur = db.execute('INSERT INTO "Tag" (tag_scope, tag_name) VALUES (?, ?)', (scope, name))
@@ -28,7 +28,7 @@ def add(scope, name):
 
 
 def delete(tag_id):
-    """Delete a filter and take it off every item; False if it didn't exist."""
+    """Exclui um filtro e o remove de todos os itens; False se ele não existia."""
     db = get_db()
     for table, _ in JOINS.values():
         db.execute(f'DELETE FROM "{table}" WHERE tag_id = ?', (tag_id,))
@@ -38,7 +38,7 @@ def delete(tag_id):
 
 
 def names_for(scope, item_ids):
-    """{item id: [tag names, sorted]} for the given items; items without tags are absent."""
+    """{id do item: [nomes das tags, ordenados]} para os itens informados; itens sem tags não aparecem."""
     table, col = JOINS[scope]
     ids = list(item_ids)
     rows = get_db().execute(
@@ -51,8 +51,8 @@ def names_for(scope, item_ids):
 
 
 def set_for(scope, item_id, names):
-    """Replace an item's tags, creating missing filters (same name in other casing reuses it). Caller commits."""
-    # shortcut: NOCASE folds ASCII only ("Débitos" vs "DÉBITOS" are two tags); fold in Python if that shows up.
+    """Substitui as tags de um item, criando os filtros que faltarem (o mesmo nome em outra capitalização reaproveita o existente). Quem chama faz o commit."""
+    # shortcut: NOCASE dobra só ASCII ("Débitos" e "DÉBITOS" são duas tags); dobrar em Python se isso aparecer.
     db = get_db()
     clear_for(scope, item_id)
     table, col = JOINS[scope]
@@ -63,6 +63,6 @@ def set_for(scope, item_id, names):
 
 
 def clear_for(scope, item_id):
-    """Take every tag off an item. Caller commits."""
+    """Remove todas as tags de um item. Quem chama faz o commit."""
     table, col = JOINS[scope]
     get_db().execute(f'DELETE FROM "{table}" WHERE {col} = ?', (item_id,))

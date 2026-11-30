@@ -1,4 +1,4 @@
-"""First-admin setup, password reset and the tutorial POP. Used by the server CLI (FRCont.exe) and by seed.py."""
+"""Configuração do primeiro admin, redefinição de senha e o POP do tutorial. Usado pela CLI do servidor (FRCont.exe) e pelo seed.py."""
 from db import get_db
 from repositories import users, utc_now
 from security import hash_password
@@ -15,7 +15,7 @@ TUTORIAL_CHECKS = [
 
 
 def create_admin(app, email, name, password):
-    """Create an active admin; False if the email is already registered."""
+    """Cria um admin ativo; False se o e-mail já estiver cadastrado."""
     with app.app_context():
         email = email.strip().lower()
         if not users.add(name.strip(), email, hash_password(password)):
@@ -27,7 +27,7 @@ def create_admin(app, email, name, password):
 
 
 def reset_password(app, email, password):
-    """Set a new password and end the account's open sessions; False if the email is not registered."""
+    """Define uma nova senha e encerra as sessões abertas da conta; False se o e-mail não estiver cadastrado."""
     with app.app_context():
         user = users.get_by_email(email.strip().lower())
         if user is None:
@@ -36,8 +36,8 @@ def reset_password(app, email, password):
 
 
 def seed_tutorial(app):
-    """Create the published tutorial POP with its checklist, shared with every active department.
-    False if it already exists or there is no admin to author it."""
+    """Cria o POP do tutorial publicado, com seu checklist, compartilhado com todos os departamentos ativos.
+    False se ele já existir ou se não houver um admin para ser o autor."""
     with app.app_context():
         db = get_db()
         if db.execute('SELECT 1 FROM "Pop" WHERE pop_title = ?', (TUTORIAL_TITLE,)).fetchone():

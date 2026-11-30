@@ -9,7 +9,7 @@ TOO_BIG = {"error": "Photo must be at most 2 MB."}
 
 
 def upload(client, data, name="me.png"):
-    # PUT /me/photo as a browser form with one file field
+    # PUT /me/photo como um formulário de navegador com um campo de arquivo
     return client.put("/api/me/photo", data={"photo": (io.BytesIO(data), name)}, content_type="multipart/form-data")
 
 
@@ -66,7 +66,7 @@ def test_size_limit(client):
     assert upload(client, exact).status_code == 200
     r = upload(client, exact + b"\x00")
     assert r.status_code == 413 and r.json == TOO_BIG
-    r = upload(client, exact * 2)  # bigger than the whole request limit
+    r = upload(client, exact * 2)  # maior que o limite total da requisição
     assert r.status_code == 413 and r.json == TOO_BIG
 
 

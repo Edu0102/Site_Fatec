@@ -1,10 +1,10 @@
-"""Entry point of FRCont.exe: runs the portal on the office server and offers the admin commands.
+"""Ponto de entrada do FRCont.exe: roda o portal no servidor do escritório e oferece os comandos de admin.
 
-FRCont.exe                          -> serve the portal (waitress, port PORTA or 80)
-FRCont.exe criar-admin              -> create the first admin (asks name, e-mail and password)
-FRCont.exe redefinir-senha EMAIL    -> set a new password for an account
-FRCont.exe tutorial                 -> create the tutorial POP (once)
-FRCont.exe backup [PASTA]           -> copy database and POP files to a dated folder
+FRCont.exe                          -> serve o portal (waitress, porta PORTA ou 80)
+FRCont.exe criar-admin              -> cria o primeiro admin (pede nome, e-mail e senha)
+FRCont.exe redefinir-senha EMAIL    -> define uma nova senha para uma conta
+FRCont.exe tutorial                 -> cria o POP do tutorial (uma vez)
+FRCont.exe backup [PASTA]           -> copia o banco e os arquivos de POP para uma pasta com data
 """
 import errno
 import getpass
@@ -29,13 +29,13 @@ USAGE = ("Uso: FRCont.exe [criar-admin | redefinir-senha EMAIL | tutorial | back
 
 
 def serve(app=None):
-    """Run the portal until the process is stopped. Logs to the rotating file, start-up errors included."""
+    """Roda o portal até o processo ser parado. Grava logs no arquivo rotativo, inclusive os erros de inicialização."""
     logs = paths.locations()["logs"]
     os.makedirs(logs, exist_ok=True)
     handler = RotatingFileHandler(os.path.join(logs, "frcont.log"), maxBytes=1_000_000, backupCount=5, encoding="utf-8")
     handler.setFormatter(logging.Formatter("%(asctime)s %(levelname)s %(name)s: %(message)s"))
-    root = logging.getLogger()  # waitress logs propagate here, so one handler covers both
-    root.addHandler(handler)  # before create_app: its errors must reach the log too
+    root = logging.getLogger()  # os logs do waitress passam por aqui, então um handler cobre os dois
+    root.addHandler(handler)  # antes do create_app: os erros dele também precisam chegar ao log
     root.setLevel(logging.INFO)
     try:
         port = int(os.environ.get("PORTA") or "80")
@@ -54,14 +54,14 @@ def serve(app=None):
 
 
 def make_backup(app, dest_root):
-    """Copy the database (SQLite backup API) and the POP files into dest_root/AAAA-MM-DD_HHMM[-n]. Returns that folder."""
+    """Copia o banco (API de backup do SQLite) e os arquivos de POP para dest_root/AAAA-MM-DD_HHMM[-n]. Retorna essa pasta."""
     db_path = app.config["DATABASE"]
-    if not os.path.isfile(db_path):  # checked first: connecting would create an empty file and a useless backup
+    if not os.path.isfile(db_path):  # verificado primeiro: conectar criaria um arquivo vazio e um backup inútil
         raise FileNotFoundError(errno.ENOENT, "Banco de dados não encontrado", db_path)
     os.makedirs(dest_root, exist_ok=True)
     base = os.path.join(dest_root, datetime.now().strftime("%Y-%m-%d_%H%M"))
     dest, n = base, 2
-    while True:  # another backup in the same minute gets a suffix
+    while True:  # outro backup no mesmo minuto recebe um sufixo
         try:
             os.mkdir(dest)
             break
@@ -85,8 +85,8 @@ def make_backup(app, dest_root):
 
 
 def ask_new_password(ask_secret, default=None):
-    """Ask the password twice; two empty answers give `default` when there is one. Returns the password, or None
-    (message already printed) when it is too short or the two answers differ."""
+    """Pede a senha duas vezes; duas respostas vazias dão `default`, quando existe. Retorna a senha, ou None
+    (mensagem já impressa) quando ela é curta demais ou as duas respostas são diferentes."""
     password = ask_secret(f"Senha [{default}]: " if default else "Nova senha: ")
     if password != ask_secret("Repita a senha: "):
         print("As senhas não conferem.")
@@ -100,7 +100,7 @@ def ask_new_password(ask_secret, default=None):
 
 
 def valid_command(argv):
-    """True for no arguments (serve) or a known command with the right number of arguments."""
+    """True para nenhum argumento (servir) ou para um comando conhecido com o número certo de argumentos."""
     if not argv:
         return True
     command, rest = argv[0], argv[1:]
@@ -110,8 +110,8 @@ def valid_command(argv):
 
 
 def main(argv, app=None, ask=input, ask_secret=getpass.getpass):
-    """Run one command; returns the exit code."""
-    if not valid_command(argv):  # before create_app, so a typo never touches the database
+    """Roda um comando; retorna o código de saída."""
+    if not valid_command(argv):  # antes do create_app, para que um erro de digitação nunca toque no banco
         print(USAGE)
         return 2
     if not argv:
@@ -119,7 +119,7 @@ def main(argv, app=None, ask=input, ask_secret=getpass.getpass):
     if app is None:
         try:
             app = create_app()
-        except RuntimeError as e:  # create_app raises it when SECRET_KEY is missing
+        except RuntimeError as e:  # o create_app lança esse erro quando SECRET_KEY está ausente
             print(f"Não foi possível abrir o sistema ({e}). Confira o SECRET_KEY no arquivo system\\.env.")
             return 1
     command, rest = argv[0], argv[1:]

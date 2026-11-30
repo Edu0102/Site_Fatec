@@ -22,3 +22,10 @@ dist/
 
 # Manuais em PDF (gerados por docs/manuais/gerar-pdfs.ps1)
 docs/manuais/pdf/
+
+# instalador e build do servidor (fora do git por enquanto)
+instalar.ps1
+desinstalar.ps1
+build.ps1
+backend/FRCont.spec
+backend/requirements-build.txt

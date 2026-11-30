@@ -4,7 +4,7 @@ ASSIGNED = {"message": "Department assigned to POP."}
 
 
 def setup(app, client):
-    # Admin (user 1, logged in), basic Bia (user 2) in department 1 "FS"; POP 1 published but not shared yet
+    # Admin (usuário 1, logado), Bia básica (usuário 2) no departamento 1 "FS"; POP 1 publicado, mas ainda não compartilhado
     login_admin(app, client)
     register(client, email="bia@test.com", name="Bia")
     client.post("/api/departments", json={"name": "Fiscal", "code": "fs"})

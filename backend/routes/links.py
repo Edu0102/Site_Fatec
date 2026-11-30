@@ -11,7 +11,7 @@ CONFLICT = "A link with this address already exists."
 
 
 def _read_link():
-    """Validated link fields from the JSON body as (fields, None), or (None, error response)."""
+    """Campos do link validados a partir do corpo JSON como (campos, None), ou (None, resposta de erro)."""
     title = json_field("title").strip()
     url = json_field("url").strip()
     description = json_field("description").strip()
@@ -33,14 +33,14 @@ def _read_link():
 @bp.get("/links")
 @login_required
 def list_links():
-    """All links, for everyone logged in."""
+    """Todos os links, para todos os usuários logados."""
     return jsonify(links.get_all())
 
 
 @bp.post("/links")
 @role_required("admin")
 def create_link():
-    """Admins add a link; a URL already in use is refused."""
+    """Admins adicionam um link; uma URL já em uso é recusada."""
     fields, error = _read_link()
     if error:
         return error
@@ -53,7 +53,7 @@ def create_link():
 @bp.put("/links/<int:link_id>")
 @role_required("admin")
 def update_link(link_id):
-    """Admins change a link and its filters."""
+    """Admins alteram um link e seus filtros."""
     fields, error = _read_link()
     if error:
         return error
@@ -63,7 +63,7 @@ def update_link(link_id):
 @bp.delete("/links/<int:link_id>")
 @role_required("admin")
 def delete_link(link_id):
-    """Admins delete a link; it also leaves the POPs that used it."""
+    """Admins excluem um link; ele também sai dos POPs que o usavam."""
     if not links.delete(link_id):
         return jsonify(error=NOT_FOUND), 404
     return jsonify(message="Link deleted.")

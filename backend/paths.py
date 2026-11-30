@@ -1,14 +1,14 @@
-"""Where the app finds its data, static files, schema and .env: the source tree or the packaged exe."""
+"""Onde o app encontra seus dados, arquivos estáticos, schema e .env: a árvore de código-fonte ou o exe empacotado."""
 import os
 import sys
 
 
 def locations():
-    """Absolute paths for this run. FRCONT_DB, if set, overrides the database (and uploads next to it)."""
+    """Caminhos absolutos para esta execução. FRCONT_DB, se definido, substitui o banco (e os uploads ficam ao lado dele)."""
     if getattr(sys, "frozen", False):
         system = os.path.dirname(sys.executable)  # ...\FRCONT WORKFLOW\system
         root = os.path.dirname(system)
-        bundle = sys._MEIPASS  # PyInstaller unpack folder
+        bundle = sys._MEIPASS  # pasta de descompactação do PyInstaller
         loc = {
             "database": os.path.join(root, "database", "database.db"),
             "uploads": os.path.join(root, "Pop"),

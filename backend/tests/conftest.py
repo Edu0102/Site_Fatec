@@ -5,18 +5,18 @@ from app import create_app
 
 @pytest.fixture
 def app(tmp_path):
-    # Fresh app with its own temporary database for each test
+    # App novo, com seu próprio banco temporário, para cada teste
     return create_app({"TESTING": True, "SECRET_KEY": "test", "DATABASE": str(tmp_path / "test.db")})
 
 
 @pytest.fixture
 def client(app):
-    # HTTP test client that keeps cookies between requests
+    # cliente HTTP de teste que mantém os cookies entre as requisições
     return app.test_client()
 
 
 def register(client, email="ana@test.com", password="mypassword123", name="Ana"):
-    # Create an active basic user straight in the database (signing up over HTTP is admin-only)
+    # Cria um usuário básico ativo direto no banco (o cadastro por HTTP é só para admin)
     from repositories import users
     from security import hash_password
     with client.application.app_context():
@@ -24,24 +24,24 @@ def register(client, email="ana@test.com", password="mypassword123", name="Ana")
 
 
 def sign_up(client, email="ana@test.com", password="mypassword123", name="Ana"):
-    # POST /api/users (the client must be logged in as an admin)
+    # POST /api/users (o cliente precisa estar logado como admin)
     return client.post("/api/users", json={"name": name, "email": email, "password": password})
 
 
 def login(client, email="ana@test.com", password="mypassword123"):
-    # POST /login with the given credentials
+    # POST /login com as credenciais informadas
     return client.post("/api/auth/login", json={"email": email, "password": password})
 
 
 def login_basic(client, email="ana@test.com", name="Ana"):
-    # Register a basic user and log in; returns the client
+    # Cadastra um usuário básico e faz login; retorna o cliente
     register(client, email=email, name=name)
     login(client, email=email)
     return client
 
 
 def login_admin(app, client, email="ana@test.com", name="Ana"):
-    # Register a user, promote it to admin in the DB, then log in; returns the client
+    # Cadastra um usuário, promove-o a admin no banco e depois faz login; retorna o cliente
     register(client, email=email, name=name)
     set_user(app, email, user_role="admin")
     login(client, email=email)
@@ -49,7 +49,7 @@ def login_admin(app, client, email="ana@test.com", name="Ana"):
 
 
 def set_user(app, email, **cols):
-    # Change columns of a user directly in the database (role, active flag, hash)
+    # Altera colunas de um usuário diretamente no banco (papel, flag de ativo, hash)
     import sqlite3
     allowed = {"user_role", "is_active", "user_password_hash"}
     con = sqlite3.connect(app.config["DATABASE"])
@@ -61,7 +61,7 @@ def set_user(app, email, **cols):
 
 
 def run_sql(app, sql, params=()):
-    # Run one write statement on the test database; returns the new row id
+    # Executa um comando de escrita no banco de testes; retorna o id da nova linha
     import sqlite3
     con = sqlite3.connect(app.config["DATABASE"])
     cur = con.execute(sql, params)
@@ -71,13 +71,13 @@ def run_sql(app, sql, params=()):
 
 
 def make_pop(app, creator_id=1, status="published", title="POP 1"):
-    # Insert a POP directly; returns its pop_id
+    # Insere um POP diretamente; retorna seu pop_id
     return run_sql(app, 'INSERT INTO "Pop" (created_by, updated_by, pop_title, pop_status) VALUES (?, ?, ?, ?)',
                    (creator_id, creator_id, title, status))
 
 
 def give_access(app, user_id, pop_id, valid_from=None, expires=None, revoked=None):
-    # Put the user in a new department that can see the POP
+    # Coloca o usuário em um novo departamento que pode ver o POP
     dept = run_sql(app, 'INSERT INTO "Department" (department_name, department_code, is_active) VALUES (?, ?, 1)',
                    (f"D{pop_id}-{user_id}", f"D{pop_id}U{user_id}"))
     run_sql(app, 'INSERT INTO "PopDepartment" (pop_id, department_id) VALUES (?, ?)', (pop_id, dept))

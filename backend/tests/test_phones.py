@@ -40,7 +40,7 @@ def test_create_and_list_contacts(app, client):
     login_admin(app, client)
     add_department(app)
     assert client.post("/api/phones", json=MARIA).get_json() == {"message": "Contact created.", "id": 1}
-    assert add_contact(client, "ana", "(11) 4000-0000").status_code == 200  # same number is fine
+    assert add_contact(client, "ana", "(11) 4000-0000").status_code == 200  # o mesmo número é aceito
     rows = client.get("/api/phones").get_json()
     assert [r["name"] for r in rows] == ["ana", "Maria"]
     maria = rows[1]
@@ -93,7 +93,7 @@ def test_update_contact(app, client):
     assert r.status_code == 404 and r.get_json() == {"error": "Contact not found."}
     r = client.put("/api/phones/1", json=dict(body, departmentId=999))
     assert r.status_code == 400 and r.get_json() == {"error": "Department not found."}
-    assert client.get("/api/phones").get_json()[0]["tags"] == ["Suporte"]  # failed save changed nothing
+    assert client.get("/api/phones").get_json()[0]["tags"] == ["Suporte"]  # o salvamento que falhou não alterou nada
 
 
 def test_delete_contact_in_pop_with_tags(app, client):
@@ -118,7 +118,7 @@ def test_pop_phones_follow_pop_visibility(app, client):
     assert client.post("/api/pop-phones", json={"popId": pop_id, "phoneId": 1}).get_json() == {
         "message": "Phone number assigned to POP."}
     client.post("/api/auth/logout")
-    login_basic(client, email="bea@test.com", name="Bea")  # user id 2, no access yet
+    login_basic(client, email="bea@test.com", name="Bea")  # id de usuário 2, ainda sem acesso
     r = client.get(f"/api/pops/{pop_id}/phones")
     assert r.status_code == 404
     assert r.get_json() == {"error": "POP not found or not available."}

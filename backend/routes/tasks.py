@@ -11,14 +11,14 @@ NOT_FOUND = {"error": "Task not found."}
 @bp.get("/me/tasks")
 @login_required
 def list_tasks():
-    """The logged-in user's personal tasks."""
+    """As tarefas pessoais do usuário logado."""
     return jsonify(tasks.list_for_user(session["user_id"]))
 
 
 @bp.post("/me/tasks")
 @login_required
 def create_task():
-    """Add a personal task (spaces collapsed, 120 characters max)."""
+    """Adiciona uma tarefa pessoal (espaços reduzidos, no máximo 120 caracteres)."""
     text = " ".join(json_field("text").split())
     if not text or len(text) > 120:
         return jsonify(error="Task text is required (max 120 characters)."), 400
@@ -28,7 +28,7 @@ def create_task():
 @bp.put("/me/tasks/<int:task_id>")
 @login_required
 def update_task(task_id):
-    """Tick or untick one of the user's tasks."""
+    """Marca ou desmarca uma tarefa do usuário."""
     is_done = json_bool("isDone")
     if is_done is None:
         return jsonify(error="isDone must be true or false."), 400
@@ -40,7 +40,7 @@ def update_task(task_id):
 @bp.delete("/me/tasks/<int:task_id>")
 @login_required
 def delete_task(task_id):
-    """Delete one of the user's tasks."""
+    """Exclui uma tarefa do usuário."""
     if not tasks.delete(session["user_id"], task_id):
         return jsonify(NOT_FOUND), 404
     return jsonify(message="Task deleted.")
@@ -49,6 +49,6 @@ def delete_task(task_id):
 @bp.post("/me/tasks/reset")
 @login_required
 def reset_tasks():
-    """Untick all of the user's tasks ("Desmarcar todas")."""
+    """Desmarca todas as tarefas do usuário ("Desmarcar todas")."""
     tasks.reset(session["user_id"])
     return jsonify(message="Tasks unticked.")

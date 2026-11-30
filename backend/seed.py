@@ -1,8 +1,8 @@
-"""Development data, first-admin setup and the tutorial POP.
+"""Dados de desenvolvimento, configuração do primeiro admin e o POP do tutorial.
 
-python seed.py                     -> test logins (NEVER on the real server)
-python seed.py --admin EMAIL NAME  -> asks for a password and creates a real admin
-python seed.py --tutorial          -> the "Como usar o portal" POP, shared with every active department (needs an admin)
+python seed.py                     -> logins de teste (NUNCA no servidor real)
+python seed.py --admin EMAIL NAME  -> pede uma senha e cria um admin real
+python seed.py --tutorial          -> o POP "Como usar o portal", compartilhado com todos os departamentos ativos (precisa de um admin)
 """
 import getpass
 import sys
@@ -17,7 +17,7 @@ TEST_PASSWORD = "mypassword123"
 
 
 def seed_test_data(app):
-    """Test accounts, one department, one published POP the basic user can see, and the tutorial POP. Safe to run twice."""
+    """Contas de teste, um departamento, um POP publicado que o usuário básico pode ver, e o POP do tutorial. Seguro para rodar duas vezes."""
     create_admin(app, "admin@test.com", "Admin Test", TEST_PASSWORD)
     with app.app_context():
         db = get_db()

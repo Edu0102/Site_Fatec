@@ -12,12 +12,12 @@ NOT_FOUND = "Contact not found."
 
 
 def _error(message):
-    """(None, 400 response) for _read_contact."""
+    """(None, resposta 400) para _read_contact."""
     return None, (jsonify(error=message), 400)
 
 
 def _read_contact():
-    """Validated contact fields from the JSON body as (fields, None), or (None, error response)."""
+    """Campos do contato validados a partir do corpo JSON como (campos, None), ou (None, resposta de erro)."""
     name = json_field("name").strip()
     extension = json_field("extension").strip()
     phone_number = json_field("phoneNumber").strip()
@@ -42,14 +42,14 @@ def _read_contact():
 @bp.get("/phones")
 @login_required
 def list_phones():
-    """All contacts, for everyone logged in."""
+    """Todos os contatos, para todos os usuários logados."""
     return jsonify(phones.get_all())
 
 
 @bp.post("/phones")
 @role_required("admin")
 def create_phone():
-    """Admins add a contact."""
+    """Admins adicionam um contato."""
     fields, error = _read_contact()
     if error:
         return error
@@ -62,7 +62,7 @@ def create_phone():
 @bp.put("/phones/<int:phone_id>")
 @role_required("admin")
 def update_phone(phone_id):
-    """Admins change a contact and its filters."""
+    """Admins alteram um contato e seus filtros."""
     fields, error = _read_contact()
     if error:
         return error
@@ -77,7 +77,7 @@ def update_phone(phone_id):
 @bp.delete("/phones/<int:phone_id>")
 @role_required("admin")
 def delete_phone(phone_id):
-    """Admins delete a contact; it also leaves the POPs that used it."""
+    """Admins excluem um contato; ele também sai dos POPs que o usavam."""
     if not phones.delete(phone_id):
         return jsonify(error=NOT_FOUND), 404
     return jsonify(message="Contact deleted.")

@@ -12,7 +12,7 @@ NOT_FOUND = "Tool not found."
 
 
 def _read_tool():
-    """Validated tool fields from the JSON body as (fields, None), or (None, error response)."""
+    """Campos da ferramenta validados a partir do corpo JSON como (campos, None), ou (None, resposta de erro)."""
     name = json_field("name").strip()
     url = json_field("url").strip()
     description = json_field("description").strip()
@@ -34,7 +34,7 @@ def _read_tool():
 @bp.get("/tools")
 @login_required
 def list_tools():
-    """Every tool, with the user's own usage and whether they may edit it."""
+    """Todas as ferramentas, com o uso do próprio usuário e se ele pode editá-las."""
     user = current_user()
     rows = tools.get_all(user["user_id"])
     for row in rows:
@@ -45,7 +45,7 @@ def list_tools():
 @bp.post("/tools")
 @login_required
 def create_tool():
-    """Any logged-in user may add a tool."""
+    """Qualquer usuário logado pode adicionar uma ferramenta."""
     fields, error = _read_tool()
     if error:
         return error
@@ -55,7 +55,7 @@ def create_tool():
 @bp.put("/tools/<int:tool_id>")
 @login_required
 def update_tool(tool_id):
-    """Only the creator or an admin may change a tool."""
+    """Somente o criador ou um admin pode alterar uma ferramenta."""
     fields, error = _read_tool()
     if error:
         return error
@@ -66,12 +66,12 @@ def update_tool(tool_id):
 @bp.delete("/tools/<int:tool_id>")
 @login_required
 def delete_tool(tool_id):
-    """Only the creator or an admin may delete a tool."""
+    """Somente o criador ou um admin pode excluir uma ferramenta."""
     return to_http(tools.delete(tool_id, session["user_id"], current_user()["user_role"]), "Tool deleted.", NOT_FOUND)
 
 
 @bp.post("/tools/<int:tool_id>/open")
 @login_required
 def open_tool(tool_id):
-    """Record that the user opened the tool (feeds "Recentes")."""
+    """Registra que o usuário abriu a ferramenta (alimenta "Recentes")."""
     return to_http(tools.record_open(tool_id, session["user_id"]), "Open recorded.", NOT_FOUND)

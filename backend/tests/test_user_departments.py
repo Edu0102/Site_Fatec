@@ -4,7 +4,7 @@ ASSIGNED = {"message": "User assigned to department."}
 
 
 def setup(app, client):
-    # Admin (user 1, logged in), basic user 2, one department; returns its id
+    # Admin (usuário 1, logado), usuário básico 2, um departamento; retorna seu id
     login_admin(app, client)
     register(client, email="b@test.com", name="Bia")
     client.post("/api/departments", json={"name": "Fiscal", "code": "fs"})
@@ -87,7 +87,7 @@ def test_assignment_opens_shared_pop(app, client):
     assert client.get(f"/api/pops/{pop}").status_code == 200
 
 
-# ---------- temporary access dates (São Paulo days) ----------
+# ---------- datas de acesso temporário (dias de São Paulo) ----------
 
 from datetime import datetime, timedelta, timezone  # noqa: E402
 import sqlite3  # noqa: E402
@@ -108,7 +108,7 @@ def test_assign_with_dates_stores_range(app, client):
     setup(app, client)
     r = assign(client, accessType="temporary", validFrom="2098-11-09", expiresAt="2098-11-15")
     assert r.json == ASSIGNED
-    # São Paulo midnight is 03:00 UTC; the end date counts as a whole day
+    # A meia-noite de São Paulo é 03:00 UTC; a data final conta como um dia inteiro
     assert rows(app) == [("temporary", "2098-11-09T03:00:00.000000Z", "2098-11-16T02:59:59.999999Z")]
 
 
@@ -151,10 +151,10 @@ def test_overlap_conflict(app, client):
     assert r.status_code == 409
 
 
-# ---------- admin list with departments, and colleagues ----------
+# ---------- lista de admin com departamentos, e colegas ----------
 
 def three_people(app, client):
-    # Admin Ana (1); Bia (2) and Ana in Fiscal (1); Caio (3) in Pessoal (2)
+    # Admin Ana (1); Bia (2) e Ana em Fiscal (1); Caio (3) em Pessoal (2)
     setup(app, client)
     register(client, email="c@test.com", name="Caio")
     client.post("/api/departments", json={"name": "Pessoal", "code": "ps"})
@@ -167,10 +167,10 @@ def test_admin_user_list_includes_departments(app, client):
     setup(app, client)
     client.post("/api/departments", json={"name": "Pessoal", "code": "ps"})
     client.post("/api/departments", json={"name": "Contábil", "code": "ct"})
-    assign(client)                                                   # fixed, Fiscal
+    assign(client)                                                   # fixo, Fiscal
     assign(client, dept_id=2, accessType="temporary", validFrom="2026-11-09", expiresAt="2099-11-15")
     assign(client, dept_id=3)
-    client.delete("/api/departments/3/members/2")                    # revoked: not listed
+    client.delete("/api/departments/3/members/2")                    # revogado: não aparece na lista
     bia = [u for u in client.get("/api/admin/users").json if u["id"] == 2][0]
     assert [(d["name"], d["accessType"], d["validFromUtc"][:10], d["expiresAtUtc"]) for d in bia["departments"]] == [
         ("Fiscal", "member", bia["departments"][0]["validFromUtc"][:10], None),
@@ -239,7 +239,7 @@ def test_already_ended_range_rejected(app, client):
 
 def test_colleagues_lists_each_person_once(app, client):
     three_people(app, client)
-    # Bia gets a temporary row on top of her fixed one (only possible outside the page)
+    # a Bia ganha uma linha temporária além da fixa (só é possível fora da página)
     run_sql(app, 'INSERT INTO "UserDepartment" (user_id, department_id, access_type, valid_from_utc, expires_at_utc) '
                  'VALUES (2, 1, ?, ?, ?)', ("temporary", "2000-01-01T00:00:00.000000Z", "2999-01-01T00:00:00.000000Z"))
     members = client.get("/api/me/colleagues").json[0]["members"]

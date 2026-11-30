@@ -10,14 +10,14 @@ HASH_SIZE = 32
 
 
 def hash_password(password):
-    """Hash a password as "iterations.saltBase64.hashBase64" (same format as PasswordHasher.cs)."""
+    """Gera o hash de uma senha como "iterações.saltBase64.hashBase64" (mesmo formato do PasswordHasher.cs)."""
     salt = os.urandom(SALT_SIZE)
     digest = hashlib.pbkdf2_hmac("sha256", password.encode("utf-8"), salt, ITERATIONS, HASH_SIZE)
     return f"{ITERATIONS}.{base64.b64encode(salt).decode()}.{base64.b64encode(digest).decode()}"
 
 
 def verify_password(password, stored):
-    """Check a password against a stored hash in constant time; False if the hash is malformed."""
+    """Verifica uma senha contra um hash armazenado em tempo constante; False se o hash estiver malformado."""
     try:
         iterations, salt, expected = stored.split(".")
         salt = base64.b64decode(salt, validate=True)
