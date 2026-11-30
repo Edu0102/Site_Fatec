@@ -29,17 +29,11 @@
     var campos = {
         id: $('#contato-id'), nome: $('#contato-nome'), setor: $('#contato-setor'),
         ramal: $('#contato-ramal'), telefone: $('#contato-telefone'), email: $('#contato-email'),
-        tags: $('#contato-tags')
+        tags: seletorTags($('#contato-tags'))
     };
     var areaFiltros = $('#filtros-contato'), formFiltro = $('#form-filtro-contato');
     var mensagem = $('#contato-mensagem');
 
-    function el(tag, classe, texto) {
-        var e = document.createElement(tag);
-        if (classe) e.className = classe;
-        if (texto) e.textContent = texto;
-        return e;
-    }
 
     function botao(icone, rotulo, perigo, acao, id) {
         var b = el('button', 'botao-icone' + (perigo ? ' botao-icone--perigo' : ''));
@@ -170,7 +164,7 @@
         ['nome', 'ramal', 'telefone', 'email'].forEach(function (k) {
             campos[k].value = contato ? (contato[k] || '') : '';
         });
-        campos.tags.value = contato ? tagsDe(contato).join(', ') : '';
+        campos.tags.definir(filtros, contato ? tagsDe(contato) : []);
         campos.setor.selectedIndex = 0;
         if (contato && contato.setor) campos.setor.value = contato.setor;
         modal.showModal();
@@ -191,9 +185,7 @@
         if (!campos.nome.value.trim()) { mensagem.textContent = 'Informe o nome do contato.'; campos.nome.focus(); return; }
         if (campos.email.value && !campos.email.checkValidity()) { mensagem.textContent = 'Confira o e-mail informado.'; campos.email.focus(); return; }
         mensagem.textContent = '';
-        var novasTags = campos.tags.value.split(',')
-            .map(function (t) { return t.trim(); })
-            .filter(function (t, i, a) { return t && a.indexOf(t) === i; });
+        var novasTags = campos.tags.valor();
         document.dispatchEvent(new CustomEvent('contato:salvar', { detail: {
             id: campos.id.value,
             nome: campos.nome.value.trim(),
@@ -220,12 +212,6 @@
     $('#contato-confirmar-exclusao').addEventListener('click', function () {
         document.dispatchEvent(new CustomEvent('contato:excluir', { detail: { id: idParaExcluir } }));
         modalExcluir.close();
-    });
-
-    /* Fechar modais: botão Cancelar e clique no fundo */
-    document.addEventListener('click', function (e) {
-        if (e.target.closest('[data-fechar]')) e.target.closest('dialog').close();
-        else if (e.target.tagName === 'DIALOG') e.target.close();
     });
 
     /* Filtros (tags): adicionar e remover */

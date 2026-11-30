@@ -1,194 +1,183 @@
-/* Checklist Pessoal — JavaScript limpo e otimizado */
+/* checklist.js — página Checklist, ligada ao backend.
+   Esquerda: tarefas pessoais (/api/me/tasks). Direita: checklists de POP (/api/me/checklists),
+   título = POP + texto do colaborador. ?pop=<id> já deixa o POP escolhido. Depende de api.js. */
 "use strict";
 
-const CHAVE = "frcont-checklist-v1";
-const tarefasIniciais = [
-  { id: 1, texto: "Conferir e-mails e solicitações recebidas", concluida: false },
-  { id: 2, texto: "Verificar prazos e atividades do dia", concluida: false },
-  { id: 3, texto: "Atualizar os registros dos serviços em andamento", concluida: false },
-  { id: 4, texto: "Conferir documentos antes de finalizar o atendimento", concluida: false }
-];
+const $ = id => document.getElementById(id);
+const formTarefa = $("form-tarefa"), campoTarefa = $("nova-tarefa"), listaTarefas = $("lista-tarefas");
+const listaVazia = $("lista-vazia"), mensagemForm = $("mensagem-form");
+const formPop = $("form-checklist-pop"), popEscolhido = $("pop-escolhido"), textoChecklist = $("texto-checklist");
+const mensagemPop = $("mensagem-pop"), listaChecklists = $("lista-checklists"), listaConcluidos = $("lista-concluidos");
 
-// TODO banco: trocar pela chave (id) do usuário logado
-const MINHA_CHAVE = "funcionario";
-const funcionarioConsulta = document.getElementById("funcionario-consulta");
-const formTarefa = document.getElementById("form-tarefa");
-const campoTarefa = document.getElementById("nova-tarefa");
-const listaTarefas = document.getElementById("lista-tarefas");
-const listaVazia = document.getElementById("lista-vazia");
-const mensagemForm = document.getElementById("mensagem-form");
 
-function carregarDados() {
-  try {
-    return JSON.parse(localStorage.getItem(CHAVE)) || {};
-  } catch (erro) {
-    return {};
-  }
+function dataCurta(utc) {
+    return new Date(utc).toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" });
 }
 
-let dados = carregarDados();
-
-// O adm está consultando outro funcionário (só leitura)?
-function consultando() {
-  return !!(funcionarioConsulta && funcionarioConsulta.value);
-}
-
-function chaveFuncionario() {
-  return consultando() ? funcionarioConsulta.value : MINHA_CHAVE;
-}
-
-function tarefasDoFuncionario() {
-  const chave = chaveFuncionario();
-  if (!Array.isArray(dados[chave])) {
-    dados[chave] = chave === MINHA_CHAVE ? tarefasIniciais.map(t => ({ ...t })) : [];
-  }
-  return dados[chave];
-}
-
-function salvarDados() {
-  try {
-    localStorage.setItem(CHAVE, JSON.stringify(dados));
-  } catch (erro) {
-    console.error("Não foi possível salvar no localStorage", erro);
-  }
-}
-
+/* ---------- Tarefas pessoais ---------- */
 function atualizarResumo(tarefas) {
-  const total = tarefas.length;
-  const concluidas = tarefas.filter(t => t.concluida).length;
-  const pendentes = total - concluidas;
-  const percentual = total ? Math.round(concluidas / total * 100) : 0;
-
-  document.getElementById("total-tarefas").textContent = total;
-  document.getElementById("tarefas-concluidas").textContent = concluidas;
-  document.getElementById("tarefas-pendentes").textContent = pendentes;
-  document.getElementById("percentual").textContent = percentual + "%";
-  document.getElementById("total-tarefas").classList.add("dado-js");
-  document.getElementById("tarefas-concluidas").classList.add("dado-js");
-  document.getElementById("tarefas-pendentes").classList.add("dado-js");
-  document.getElementById("percentual").classList.add("dado-js");
-  document.getElementById("barra-preenchida").style.width = percentual + "%";
-  document.getElementById("barra-progresso").setAttribute("aria-valuenow", percentual);
-  
-  document.getElementById("texto-progresso").textContent =
-    total === 0 ? "Adicione tarefas para acompanhar seu progresso." :
-    concluidas === total ? "Todas as tarefas foram concluídas. Bom trabalho!" :
-    `${concluidas} de ${total} tarefas concluídas; faltam ${pendentes}.`;
-    
-  const btnDesmarcar = document.getElementById("desmarcar-todas");
-  if (btnDesmarcar) {
-    btnDesmarcar.disabled = concluidas === 0 || consultando();
-  }
+    const total = tarefas.length, concluidas = tarefas.filter(t => t.isDone).length;
+    const pendentes = total - concluidas, percentual = total ? Math.round(concluidas / total * 100) : 0;
+    $("total-tarefas").textContent = total;
+    $("tarefas-concluidas").textContent = concluidas;
+    $("percentual").textContent = percentual + "%";
+    $("barra-preenchida").style.width = percentual + "%";
+    $("barra-progresso").setAttribute("aria-valuenow", percentual);
+    $("texto-progresso").textContent = total === 0 ? "Adicione tarefas para acompanhar seu progresso."
+        : concluidas === total ? "Todas as tarefas foram concluídas. Bom trabalho!"
+        : `${concluidas} de ${total} tarefas concluídas; faltam ${pendentes}.`;
+    $("desmarcar-todas").disabled = concluidas === 0;
 }
 
-function renderizar() {
-  const tarefas = tarefasDoFuncionario();
-  const adminVisualizando = consultando();
-  
-  document.getElementById("titulo-lista").textContent = adminVisualizando
-    ? "Checklist de " + funcionarioConsulta.options[funcionarioConsulta.selectedIndex].text
-    : "Minhas tarefas";
-    
-  document.getElementById("subtitulo-lista").textContent = adminVisualizando
-    ? "Modo de consulta: o administrador não altera as tarefas."
-    : "Marque os itens conforme concluir.";
-    
-  campoTarefa.disabled = adminVisualizando;
-  formTarefa.querySelector("button").disabled = adminVisualizando;
-  listaTarefas.innerHTML = "";
+async function carregarTarefas() {
+    try {
+        const tarefas = await api("GET", "/api/me/tasks");
+        listaTarefas.replaceChildren();
+        tarefas.forEach(t => listaTarefas.appendChild(itemTarefa(t)));
+        listaVazia.hidden = tarefas.length !== 0;
+        atualizarResumo(tarefas);
+    } catch (e) { mensagemForm.textContent = e.message; }
+}
 
-  tarefas.forEach(tarefa => {
-    const item = document.createElement("li");
-    item.className = "task-item dado-js" + (tarefa.concluida ? " done" : "");
-
-    const checkbox = document.createElement("input");
-    checkbox.type = "checkbox";
-    checkbox.className = "task-check";
-    checkbox.checked = tarefa.concluida;
-    checkbox.disabled = adminVisualizando;
-    checkbox.setAttribute("aria-label", "Concluir: " + tarefa.texto);
-    checkbox.addEventListener("change", () => {
-      tarefa.concluida = checkbox.checked;
-      salvarDados();
-      renderizar();
-    });
-
-    const nome = document.createElement("span");
-    nome.className = "task-name";
-    nome.textContent = tarefa.texto;
-
-    const status = document.createElement("span");
-    status.className = "status " + (tarefa.concluida ? "done" : "pending");
-    status.textContent = tarefa.concluida ? "Concluída" : "Pendente";
-
-    item.append(checkbox, nome, status);
-
-    if (!adminVisualizando) {
-      const remover = document.createElement("button");
-      remover.type = "button";
-      remover.className = "remove-task";
-      remover.textContent = "×";
-      remover.setAttribute("aria-label", "Remover tarefa");
-      remover.title = "Remover tarefa";
-      remover.addEventListener("click", () => {
-        dados[chaveFuncionario()] = tarefasDoFuncionario().filter(t => t.id !== tarefa.id);
-        salvarDados();
-        renderizar();
-      });
-      item.append(remover);
-    }
-
-    listaTarefas.appendChild(item);
-  });
-
-  listaVazia.hidden = tarefas.length !== 0;
-  atualizarResumo(tarefas);
+function itemTarefa(t) {
+    const item = el("li", "task-item dado-js" + (t.isDone ? " done" : ""));
+    const caixa = el("input", "task-check");
+    caixa.type = "checkbox";
+    caixa.checked = t.isDone;
+    caixa.setAttribute("aria-label", "Concluir: " + t.text);
+    caixa.addEventListener("change", () => api("PUT", "/api/me/tasks/" + t.id, { isDone: caixa.checked })
+        .then(carregarTarefas).catch(e => { mensagemForm.textContent = e.message; }));
+    const status = el("span", "status " + (t.isDone ? "done" : "pending"), t.isDone ? "Concluída" : "Pendente");
+    const remover = el("button", "remove-task", "×");
+    remover.type = "button";
+    remover.setAttribute("aria-label", "Remover tarefa: " + t.text);
+    remover.title = "Remover tarefa";
+    remover.addEventListener("click", () => api("DELETE", "/api/me/tasks/" + t.id)
+        .then(carregarTarefas).catch(e => { mensagemForm.textContent = e.message; }));
+    item.append(caixa, el("span", "task-name", t.text), status, remover);
+    return item;
 }
 
 formTarefa.addEventListener("submit", evento => {
-  evento.preventDefault();
-  if (consultando()) return;
-
-  const texto = campoTarefa.value.trim().replace(/\s+/g, " ");
-  if (!texto) {
-    mensagemForm.textContent = "Digite uma descrição para a tarefa.";
-    campoTarefa.focus();
-    return;
-  }
-
-  mensagemForm.textContent = "";
-  const tarefas = tarefasDoFuncionario();
-  tarefas.push({ id: Date.now(), texto, concluida: false });
-  campoTarefa.value = "";
-  salvarDados();
-  renderizar();
-  campoTarefa.focus();
-});
-
-campoTarefa.addEventListener("input", () => { mensagemForm.textContent = ""; });
-
-if (funcionarioConsulta) {
-  funcionarioConsulta.addEventListener("change", () => {
+    evento.preventDefault();
+    const texto = campoTarefa.value.trim().replace(/\s+/g, " ");
+    if (!texto) { mensagemForm.textContent = "Digite uma descrição para a tarefa."; campoTarefa.focus(); return; }
     mensagemForm.textContent = "";
-    renderizar();
-  });
+    api("POST", "/api/me/tasks", { text: texto }).then(() => {
+        campoTarefa.value = "";
+        campoTarefa.focus();
+        return carregarTarefas();
+    }).catch(e => { mensagemForm.textContent = e.message; });
+});
+campoTarefa.addEventListener("input", () => { mensagemForm.textContent = ""; });
+$("desmarcar-todas").addEventListener("click", () => api("POST", "/api/me/tasks/reset").then(carregarTarefas)
+    .catch(e => { mensagemForm.textContent = e.message; }));
+
+/* ---------- Checklists de POP ---------- */
+async function carregarPops() {
+    const pops = (await api("GET", "/api/pops")).filter(p => p.status === "published")
+        .sort((a, b) => a.title.localeCompare(b.title, "pt-BR"));
+    popEscolhido.replaceChildren(new Option("Escolha um POP…", ""));
+    pops.forEach(p => popEscolhido.appendChild(new Option(p.title, p.id)));
+    const pedido = new URLSearchParams(location.search).get("pop");
+    if (pedido && pops.some(p => String(p.id) === pedido)) {
+        popEscolhido.value = pedido;
+        textoChecklist.focus();
+    }
+    if (!pops.length) mensagemPop.textContent = "Nenhum POP disponível para você ainda.";
 }
 
-const btnDesmarcarTodas = document.getElementById("desmarcar-todas");
-if (btnDesmarcarTodas) {
-  btnDesmarcarTodas.addEventListener("click", () => {
-    if (consultando()) return;
-    tarefasDoFuncionario().forEach(t => { t.concluida = false; });
-    salvarDados();
-    renderizar();
-  });
+function cartaoChecklist(c, completo) {
+    const art = el("article", "checklist-pop dado-js" + (c.completedAtUtc ? " checklist-pop--feito" : ""));
+    art.id = "checklist-" + c.id;
+    const topo = el("div", "checklist-pop-topo");
+    const titulo = el("div");
+    titulo.append(el("h4", "", c.popTitle), el("p", "muted", c.description || "Sem descrição"));
+    const feitos = completo.items.filter(i => i.isChecked).length;
+    topo.append(titulo, el("span", "count-tag", c.completedAtUtc ? "Concluído em " + dataCurta(c.completedAtUtc)
+        : feitos + " de " + completo.items.length));
+    art.appendChild(topo);
+
+    const itens = el("ul", "task-list");
+    completo.items.forEach(i => {
+        const li = el("li", "task-item" + (i.isChecked ? " done" : ""));
+        const caixa = el("input", "task-check");
+        caixa.type = "checkbox";
+        caixa.checked = i.isChecked;
+        caixa.disabled = !!c.completedAtUtc;
+        caixa.setAttribute("aria-label", i.checkText);
+        caixa.addEventListener("change", () => api("PUT", "/api/checklists/" + c.id + "/items/" + i.standardCheckId, { isChecked: caixa.checked })
+            .then(carregarChecklists).catch(e => { mensagemPop.textContent = e.message; }));
+        li.append(caixa, el("span", "task-name", i.checkText));
+        itens.appendChild(li);
+    });
+    if (!completo.items.length) itens.appendChild(el("li", "muted", "Este POP ainda não tem itens de checklist."));
+    art.appendChild(itens);
+
+    if (!c.completedAtUtc) {
+        const acoes = el("div", "checklist-pop-acoes");
+        const concluir = el("button", "button button-primary button-pequeno", "Concluir");
+        concluir.type = "button";
+        concluir.addEventListener("click", () => api("POST", "/api/checklists/" + c.id + "/complete")
+            .then(carregarChecklists).catch(e => { mensagemPop.textContent = e.message; }));
+        const excluir = el("button", "button button-light button-pequeno button-perigo-claro", "Excluir");
+        excluir.type = "button";
+        excluir.addEventListener("click", () => api("DELETE", "/api/checklists/" + c.id)
+            .then(carregarChecklists).catch(e => { mensagemPop.textContent = e.message; }));
+        acoes.append(concluir, excluir);
+        art.appendChild(acoes);
+    }
+    return art;
 }
 
-window.addEventListener("storage", evento => {
-  if (evento.key === CHAVE) {
-    dados = carregarDados();
-    renderizar();
-  }
+async function carregarChecklists() {
+    try {
+        const meus = await api("GET", "/api/me/checklists");
+        const abertos = meus.filter(c => !c.completedAtUtc), feitos = meus.filter(c => c.completedAtUtc);
+        const completos = await Promise.all(abertos.map(c => api("GET", "/api/checklists/" + c.id)));
+        listaChecklists.replaceChildren(...abertos.map((c, k) => cartaoChecklist(c, completos[k])));
+        $("checklists-vazio").hidden = abertos.length > 0;
+        $("checklists-abertos").textContent = abertos.length;
+        const dobra = $("concluidos");
+        dobra.hidden = feitos.length === 0;
+        $("concluidos-titulo").textContent = "Concluídos (" + feitos.length + ")";
+        listaConcluidos.replaceChildren();
+        delete dobra.dataset.pronto;
+        if (dobra.open) mostrarConcluidos();
+        dobra._feitos = feitos;
+    } catch (e) { mensagemPop.textContent = e.message; }
+}
+
+// Os concluídos só carregam os itens quando a dobra é aberta
+async function mostrarConcluidos() {
+    const dobra = $("concluidos");
+    if (dobra.dataset.pronto || !dobra._feitos) return;
+    dobra.dataset.pronto = "1";
+    const completos = await Promise.all(dobra._feitos.map(c => api("GET", "/api/checklists/" + c.id)));
+    listaConcluidos.replaceChildren(...dobra._feitos.map((c, k) => cartaoChecklist(c, completos[k])));
+}
+$("concluidos").addEventListener("toggle", () => { if ($("concluidos").open) mostrarConcluidos().catch(e => { mensagemPop.textContent = e.message; }); });
+
+formPop.addEventListener("submit", evento => {
+    evento.preventDefault();
+    if (!popEscolhido.value) { mensagemPop.textContent = "Escolha um POP."; popEscolhido.focus(); return; }
+    mensagemPop.textContent = "";
+    api("POST", "/api/pops/" + popEscolhido.value + "/checklists", { description: textoChecklist.value.trim() }).then(() => {
+        textoChecklist.value = "";
+        popEscolhido.value = "";
+        history.replaceState(null, "", location.pathname); // tira o ?pop= para não reabrir o mesmo pedido
+        return carregarChecklists();
+    }).catch(e => { mensagemPop.textContent = e.message; });
 });
 
-renderizar();
+carregarTarefas();
+carregarPops().catch(e => { mensagemPop.textContent = e.message; });
+carregarChecklists().then(() => {
+    // ?checklist=ID (vindo do Hub): rola até o checklist pedido
+    const pedido = new URLSearchParams(location.search).get("checklist");
+    const cartao = pedido && document.getElementById("checklist-" + pedido);
+    if (cartao) {
+        cartao.classList.add("item-destaque");
+        cartao.scrollIntoView({ block: "center" });
+    }
+});

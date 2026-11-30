@@ -5,3 +5,20 @@ database.db
 .venv/
 .superpowers/
 __pycache__/
+
+# implementation plans stay local (not on GitHub)
+docs/superpowers/plans/
+
+# uploaded POP files (next to database.db)
+backend/uploads/
+
+# Runtime data of the local backend (never commit)
+backend/logs/
+backend/backups/
+
+# Build output (PyInstaller and dist\FRCont WorkFlow)
+build/
+dist/
+
+# Manuais em PDF (gerados por docs/manuais/gerar-pdfs.ps1)
+docs/manuais/pdf/

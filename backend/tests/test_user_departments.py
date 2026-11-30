@@ -26,7 +26,7 @@ def test_assign_and_list_mine(app, client):
     r = assign(client)
     assert r.status_code == 200 and r.json == ASSIGNED
     login(client, "b@test.com")
-    assert client.get("/api/me/departments").json == [{"id": 1, "name": "Fiscal", "code": "FS", "isActive": True}]
+    assert client.get("/api/me/departments").json == [{"id": 1, "name": "Fiscal", "code": "FS", "isActive": True, "icon": "bi-folder"}]
     with app.app_context():
         from db import get_db
         assert get_db().execute('SELECT access_type FROM "UserDepartment"').fetchone()[0] == "member"
@@ -106,10 +106,10 @@ def rows(app):
 
 def test_assign_with_dates_stores_range(app, client):
     setup(app, client)
-    r = assign(client, accessType="temporary", validFrom="2026-11-09", expiresAt="2026-11-15")
+    r = assign(client, accessType="temporary", validFrom="2098-11-09", expiresAt="2098-11-15")
     assert r.json == ASSIGNED
     # São Paulo midnight is 03:00 UTC; the end date counts as a whole day
-    assert rows(app) == [("temporary", "2026-11-09T03:00:00.000000Z", "2026-11-16T02:59:59.999999Z")]
+    assert rows(app) == [("temporary", "2098-11-09T03:00:00.000000Z", "2098-11-16T02:59:59.999999Z")]
 
 
 def test_future_access_not_active_yet(app, client):

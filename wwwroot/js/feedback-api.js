@@ -9,12 +9,6 @@
     var STATUS = { open: 'Aberto', answered: 'Respondido', closed: 'Fechado' };
     var admin = false;
 
-    function el(tag, classe, texto) {
-        var e = document.createElement(tag);
-        if (classe) e.className = classe;
-        if (texto) e.textContent = texto;
-        return e;
-    }
 
     function botao(texto, classe, acao) {
         var b = el('button', 'button ' + classe, texto);
@@ -58,10 +52,18 @@
         }).catch(function (e) { aviso.textContent = e.message; });
     }
 
+    // Vindo de um POP (Central de POPs): ?pop=<id>&assunto=<texto>
+    var params = new URLSearchParams(location.search);
+    var popId = /^\d+$/.test(params.get('pop') || '') ? Number(params.get('pop')) : null;
+    if (params.get('assunto')) document.getElementById('assunto').value = params.get('assunto');
+
     form.addEventListener('submit', function (e) {
         e.preventDefault();
         var texto = document.getElementById('assunto').value.trim() + '\n\n' + document.getElementById('motivo').value.trim();
-        api('POST', '/api/feedback', { description: texto }).then(function () {
+        var corpo = { description: texto };
+        if (popId) corpo.popId = popId;
+        api('POST', '/api/feedback', corpo).then(function () {
+            popId = null; // o próximo feedback já não é sobre esse POP
             form.reset();
             aviso.textContent = 'Feedback enviado.';
             return carregar();

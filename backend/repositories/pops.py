@@ -2,11 +2,20 @@ from db import get_db
 from repositories import utc_now
 
 
-def _to_dict(r):
-    """POP row → JSON-ready dict."""
-    return {"id": r["pop_id"], "createdBy": r["created_by"], "updatedBy": r["updated_by"], "title": r["pop_title"],
-            "description": r["pop_description"], "filePath": r["pop_file_path"], "version": r["pop_version"],
-            "status": r["pop_status"], "createdAtUtc": r["created_at_utc"], "updatedAtUtc": r["updated_at_utc"]}
+def _to_dicts(rows):
+    """POP rows → JSON-ready dicts, each with the ids of the departments it is shared with (one query).
+    The stored file name (pop_file_path) never leaves the server."""
+    ids = [r["pop_id"] for r in rows]
+    shared = {}
+    for pop_id, dept_id in get_db().execute(
+            'SELECT pop_id, department_id FROM "PopDepartment" WHERE pop_id IN (SELECT value FROM json_each(?)) '
+            'ORDER BY department_id', (str(ids),)):
+        shared.setdefault(pop_id, []).append(dept_id)
+    return [{"id": r["pop_id"], "createdBy": r["created_by"], "updatedBy": r["updated_by"], "title": r["pop_title"],
+             "description": r["pop_description"], "version": r["pop_version"], "status": r["pop_status"],
+             "category": r["pop_category"], "fileName": r["pop_file_name"], "fileSize": r["pop_file_size"],
+             "departmentIds": shared.get(r["pop_id"], []), "createdAtUtc": r["created_at_utc"],
+             "updatedAtUtc": r["updated_at_utc"]} for r in rows]
 
 
 def _visible_rows(pop_id, user_id, role):
@@ -32,35 +41,45 @@ def get_visible(pop_id, user_id, role):
 def get_visible_dict(pop_id, user_id, role):
     """The POP as a dict if this user may see it, else None."""
     row = get_visible(pop_id, user_id, role)
-    return _to_dict(row) if row else None
+    return _to_dicts([row])[0] if row else None
 
 
 def list_visible(user_id, role):
     """Every POP this user may see, newest first."""
-    return [_to_dict(r) for r in _visible_rows(None, user_id, role)]
+    return _to_dicts(_visible_rows(None, user_id, role))
 
 
-def add(actor_user_id, title, description, file_path, version, status):
+def add(actor_user_id, title, description, version, category, status):
     """Insert a POP authored by the actor; returns its id."""
     db = get_db()
     now = utc_now()
     cur = db.execute(
-        'INSERT INTO "Pop" (created_by, updated_by, pop_title, pop_description, pop_file_path, pop_version, pop_status, '
+        'INSERT INTO "Pop" (created_by, updated_by, pop_title, pop_description, pop_version, pop_category, pop_status, '
         'created_at_utc, updated_at_utc) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
-        (actor_user_id, actor_user_id, title, description, file_path, version, status, now, now))
+        (actor_user_id, actor_user_id, title, description, version, category, status, now, now))
     db.commit()
     return cur.lastrowid
 
 
-def update(actor_user_id, pop_id, title, description, file_path, version, status):
-    """Replace a POP's fields; False if it doesn't exist."""
+def update(actor_user_id, pop_id, title, description, version, category, status):
+    """Replace a POP's fields (not its file); False if it doesn't exist."""
     db = get_db()
     cur = db.execute(
-        'UPDATE "Pop" SET updated_by = ?, pop_title = ?, pop_description = ?, pop_file_path = ?, pop_version = ?, '
+        'UPDATE "Pop" SET updated_by = ?, pop_title = ?, pop_description = ?, pop_version = ?, pop_category = ?, '
         'pop_status = ?, updated_at_utc = ? WHERE pop_id = ?',
-        (actor_user_id, title, description, file_path, version, status, utc_now(), pop_id))
+        (actor_user_id, title, description, version, category, status, utc_now(), pop_id))
     db.commit()
     return cur.rowcount > 0
+
+
+def set_file(actor_user_id, pop_id, stored_name, file_name, size):
+    """Point the POP at a newly stored file; returns the previous stored name (to delete), or None."""
+    db = get_db()
+    old = db.execute('SELECT pop_file_path, pop_file_name FROM "Pop" WHERE pop_id = ?', (pop_id,)).fetchone()
+    db.execute('UPDATE "Pop" SET pop_file_path = ?, pop_file_name = ?, pop_file_size = ?, updated_by = ?, updated_at_utc = ? '
+               'WHERE pop_id = ?', (stored_name, file_name, size, actor_user_id, utc_now(), pop_id))
+    db.commit()
+    return old["pop_file_path"] if old and old["pop_file_name"] else None
 
 
 def archive(actor_user_id, pop_id):

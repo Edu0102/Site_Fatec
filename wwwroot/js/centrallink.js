@@ -18,18 +18,13 @@ const filtrosPadrao = [];
 const modal = document.getElementById("modal-link");
 const modalExcluir = document.getElementById("modal-link-excluir");
 const formulario = document.getElementById("formulario");
+const seletor = seletorTags(document.getElementById("tags"));
 let idParaExcluir = null;
 
 function avisar(nome, detail) {
     document.dispatchEvent(new CustomEvent(nome, { detail: detail }));
 }
 
-function el(tag, classe, texto) {
-    const e = document.createElement(tag);
-    if (classe) e.className = classe;
-    if (texto) e.textContent = texto;
-    return e;
-}
 
 // Só aceita http/https: evita links "javascript:"
 function linkSeguro(url) {
@@ -148,8 +143,8 @@ function mostrarFormulario(link) {
     document.getElementById("link-id").value = link ? link.id : "";
     if (link) {
         ["titulo", "descricao", "url", "assunto"].forEach(k => { document.getElementById(k).value = link[k]; });
-        document.getElementById("tags").value = link.tags.join(", ");
     }
+    seletor.definir(filtrosPadrao, link ? link.tags : []);
     modal.showModal();
     document.getElementById("titulo").focus();
 }
@@ -160,6 +155,8 @@ function achar(id) {
 
 formulario.addEventListener("submit", function (event) {
     event.preventDefault();
+    const tags = seletor.valor();
+    if (!tags.length) { seletor.exigir(); return; }
 
     let url = document.getElementById("url").value.trim();
     if (!/^https?:\/\//i.test(url)) url = "https://" + url;
@@ -171,10 +168,7 @@ formulario.addEventListener("submit", function (event) {
         descricao: document.getElementById("descricao").value.trim(),
         url: url,
         assunto: document.getElementById("assunto").value.trim(),
-        tags: document.getElementById("tags").value
-            .split(",")
-            .map(tag => tag.trim())
-            .filter(tag => tag !== ""),
+        tags: tags,
         data: new Date().toLocaleDateString("pt-BR")
     };
 
@@ -228,8 +222,6 @@ document.addEventListener("click", function (e) {
         }
         return;
     }
-    if (e.target.closest("[data-fechar]")) e.target.closest("dialog").close();
-    else if (e.target.tagName === "DIALOG") e.target.close();
 });
 
 /* Ponto de entrada para o banco (centrallink-api.js) */

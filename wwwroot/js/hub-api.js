@@ -28,9 +28,11 @@
         $('hub-nome').textContent = user.name;
     }).catch(function () {}); // sem sessão: api.js já levou para o login
 
-    api('GET', '/api/me/departments').then(function (deps) {
-        $('hub-departamentos').textContent = deps.length
-            ? deps.map(function (d) { return d.name; }).join(' · ') : 'Sem departamento';
+    // Admin vê tudo, então aparece "Administrador" em vez de "Sem departamento"
+    Promise.all([window.usuario, api('GET', '/api/me/departments')]).then(function (r) {
+        var nomes = r[1].map(function (d) { return d.name; });
+        if (r[0].role === 'admin') nomes.unshift('Administrador');
+        $('hub-departamentos').textContent = nomes.length ? nomes.join(' · ') : 'Sem departamento';
     }).catch(function () {});
 
     api('GET', '/api/pops').then(function (pops) {
@@ -39,14 +41,14 @@
         var recentes = ativos.slice().sort(function (a, b) {
             return (b.updatedAtUtc || '').localeCompare(a.updatedAtUtc || '');
         }).slice(0, 5);
-        preencher($('lista-pops-recentes'), recentes.map(function (p) { return item(p.title, 'html/centralpop.html'); }));
+        preencher($('lista-pops-recentes'), recentes.map(function (p) { return item(p.title, 'html/centralpop.html?pop=' + p.id); }));
     }).catch(function () {});
 
     api('GET', '/api/me/checklists').then(function (lista) {
         var abertos = lista.filter(function (c) { return !c.completedAtUtc; });
         $('stat-checklists').textContent = abertos.length;
         preencher($('lista-continuar'), abertos.map(function (c) {
-            return item(c.description || 'Checklist #' + c.id, 'html/checklist.html');
+            return item(c.description || 'Checklist #' + c.id, 'html/checklist.html?checklist=' + c.id);
         }));
     }).catch(function () {});
 
@@ -55,8 +57,8 @@
     }).catch(function () {});
 
     api('GET', '/api/tools').then(function (tools) {
-        var usadas = tools.filter(function (t) { return t.opens > 0; })
-            .sort(function (a, b) { return b.opens - a.opens; }).slice(0, 4);
+        var usadas = tools.filter(function (t) { return t.lastOpenedAtUtc; }) // as últimas abertas por este usuário
+            .sort(function (a, b) { return b.lastOpenedAtUtc.localeCompare(a.lastOpenedAtUtc); }).slice(0, 4);
         preencher($('lista-ferramentas-recentes'), usadas.map(function (t) { return item(t.name, seguro(t.url), true); }));
     }).catch(function () {});
 })();

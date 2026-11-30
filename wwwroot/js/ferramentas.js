@@ -36,12 +36,6 @@
         } catch (e) { return '#'; }
     }
 
-    function el(tag, classe, texto) {
-        var e = document.createElement(tag);
-        if (classe) e.className = classe;
-        if (texto) e.textContent = texto;
-        return e;
-    }
 
     function iconeBi(nome) {
         var i = el('i', 'bi ' + (/^bi-[a-z0-9-]+$/.test(nome || '') ? nome : 'bi-tools'));
@@ -196,8 +190,6 @@
             if (b.dataset.acao === 'excluir') { idParaExcluir = b.dataset.id; modalExcluir.showModal(); }
             return;
         }
-        if (e.target.closest('[data-fechar]')) e.target.closest('dialog').close();
-        else if (e.target.tagName === 'DIALOG') e.target.close();
     });
 
     $('#ferramenta-salvar').addEventListener('click', function () {

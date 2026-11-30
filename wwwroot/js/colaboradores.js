@@ -45,11 +45,6 @@
             if (dlg) dlg.showModal();
             return;
         }
-        if (e.target.closest('[data-fechar]')) {
-            e.target.closest('dialog').close();
-            return;
-        }
-        if (e.target.tagName === 'DIALOG') e.target.close(); /* clique no fundo */
         if (!e.target.closest('.menu-acoes')) {
             $$('.menu-acoes[open]').forEach(function (d) { d.open = false; });
         }

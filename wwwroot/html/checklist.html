@@ -3,88 +3,29 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Checklist Pessoal</title>
+    <title>Checklist · F.R.Cont WorkFlow</title>
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
     <link rel="stylesheet" href="../css/style.css">
     <link rel="stylesheet" href="../css/paginas.css">
     <script src="../js/menu-usuario.js"></script>
     <script src="/js/api.js"></script>
     <script src="../js/header.js" defer></script>
+    <script src="../js/tour.js" defer></script>
     <script src="../js/menu-lateral.js" defer></script>
     <script src="../js/checklist.js" defer></script>
 </head>
 <body class="com-menu">
 
-    <!-- Barra superior: só aparece no celular -->
-    <div class="topo-mobile">
-        <button type="button" class="menu-toggle" id="menu-abrir" aria-controls="menu-lateral" aria-expanded="false" aria-label="Abrir menu">
-            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" d="M4 7h16M4 12h16M4 17h16"/></svg>
-        </button>
-        <span class="topo-titulo">Checklist</span>
-    </div>
-    <div class="menu-fundo" id="menu-fundo" hidden></div>
-
-    <aside class="menu-lateral" id="menu-lateral">
-        <a class="header-logo menu-marca" href="../index.html">
-            <img class="logo-img" src="/assets/Logo.svg" alt="F.R.Cont">
-        </a>
-
-        <nav class="menu-nav" aria-label="Principal">
-            <ul class="menu-lista">
-                <li><a class="menu-link" href="../index.html">Início</a></li>
-                <li><a class="menu-link" href="checklist.html" aria-current="page">Checklist <span class="menu-contador" id="nav-contador-checklist" hidden></span></a></li>
-                <li><a class="menu-link" href="centralpop.html">POP's <span class="menu-contador" id="nav-contador-pops" hidden></span></a></li>
-                <li><a class="menu-link" href="centrallink.html">Central Links</a></li>
-                <li><a class="menu-link" href="listatelefonica.html">Lista telefônica</a></li>
-                <li><a class="menu-link" href="ferramentas.html">Ferramentas</a></li>
-                <li><a class="menu-link" href="colaboradores.html">Colaboradores</a></li>
-            </ul>
-        </nav>
-
-        <!-- Usuário no rodapé do menu (o dropdown abre para cima) -->
-        <div class="menu-usuario">
-            <div class="header-usuario" id="header-usuario">
-                <button type="button" class="usuario-botao" id="usuario-botao" aria-haspopup="true" aria-expanded="false" aria-controls="usuario-menu">
-                    <span class="avatar" id="usuario-foto"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 12a5 5 0 1 0 0-10 5 5 0 0 0 0 10Zm0 2c-4.4 0-8 2.2-8 5v1h16v-1c0-2.8-3.6-5-8-5Z"/></svg></span>
-                    <span class="usuario-info">
-                        <span class="usuario-nome" id="usuario-nome">Nome do colaborador</span>
-                    </span>
-                    <svg class="usuario-seta" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" d="m6 9 6 6 6-6"/></svg>
-                </button>
-                <ul class="usuario-menu" id="usuario-menu" hidden>
-                    <li><button type="button" id="menu-tema">Tema escuro</button></li>
-                    <li><button type="button" id="menu-senha">Alterar senha</button></li>
-                    <li><a href="#">Tutorial</a></li>
-                    <li><a href="feedback.html">Feedback</a></li>
-                    <li class="menu-separado"><a class="menu-sair" id="menu-sair" href="../login.html">Logout</a></li>
-                </ul>
-            </div>
-        </div>
-    </aside>
+    <script src="/js/menu.js" data-titulo="Checklist"></script>
 
     <main class="container">
 
         <section class="page-heading">
-            <p class="eyebrow">01 / CHECKLIST</p>
             <h2>Checklist</h2>
-            <p class="subtitle">Organize suas tarefas e acompanhe o que já foi concluído.</p>
+            <p class="subtitle">Suas tarefas do dia à esquerda; os checklists dos POPs à direita.</p>
         </section>
 
-        <section id="painel-adm" class="admin-panel admin-panel--linha">
-            <div>
-                <p class="eyebrow">VISÃO ADMINISTRATIVA</p>
-                <h3>Checklists dos colaboradores</h3>
-                <p>Escolha um colaborador para consultar as tarefas dele. A consulta é só leitura.</p>
-            </div>
-            <label class="employee-select">Ver checklist de
-                <select id="funcionario-consulta">
-                    <option value="">Minhas tarefas</option>
-                    <option value="funcionario2">Segundo colaborador (demonstração)</option>
-                </select>
-            </label>
-        </section>
-
-        <section class="summary-grid" aria-label="Resumo das tarefas">
+        <section class="summary-grid" aria-label="Resumo das suas tarefas">
             <article class="summary-card">
                 <span class="summary-icon icon-blue" aria-hidden="true">☷</span>
                 <div><span class="summary-label">Total de tarefas</span><strong id="total-tarefas">0</strong></div>
@@ -95,16 +36,16 @@
             </article>
             <article class="summary-card">
                 <span class="summary-icon icon-orange" aria-hidden="true">◷</span>
-                <div><span class="summary-label">Pendentes</span><strong id="tarefas-pendentes">0</strong></div>
+                <div><span class="summary-label">Checklists de POP abertos</span><strong id="checklists-abertos">0</strong></div>
             </article>
         </section>
 
-        <div class="content-grid">
-            <section class="panel">
+        <div class="checklist-grid">
+            <section class="panel" aria-labelledby="titulo-lista">
                 <div class="panel-heading">
                     <div>
                         <h3 id="titulo-lista">Minhas tarefas</h3>
-                        <p class="muted" id="subtitulo-lista">Marque os itens conforme concluir.</p>
+                        <p class="muted">Marque os itens conforme concluir.</p>
                     </div>
                     <span class="today-tag">Checklist diário</span>
                 </div>
@@ -116,27 +57,47 @@
                 </form>
                 <p id="mensagem-form" class="form-message" role="status"></p>
 
-                <div class="list-head"><span>TAREFA</span><span>STATUS</span></div>
                 <ul id="lista-tarefas" class="task-list"></ul>
                 <div id="lista-vazia" class="empty-state" hidden>
                     <span class="empty-icon" aria-hidden="true">☑</span>
                     <strong>Nenhuma tarefa por aqui</strong>
                     <p>Adicione uma tarefa para começar seu checklist.</p>
                 </div>
-            </section>
 
-            <aside class="side-column">
-                <section class="panel">
-                    <h3>Seu progresso</h3>
-                    <p class="muted">Acompanhe o andamento das tarefas de hoje.</p>
+                <div class="progresso-tarefas">
                     <div class="progress-number"><strong id="percentual">0%</strong><span>concluído</span></div>
                     <div class="progress-track" role="progressbar" aria-label="Progresso das tarefas" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="barra-progresso">
                         <span id="barra-preenchida"></span>
                     </div>
                     <p id="texto-progresso" class="progress-caption">Você ainda não concluiu tarefas.</p>
-                    <button id="desmarcar-todas" class="button button-light button-bloco" type="button">Desmarcar todas</button>
-                </section>
-            </aside>
+                    <button id="desmarcar-todas" class="button button-light" type="button">Desmarcar todas</button>
+                </div>
+            </section>
+
+            <section class="panel" aria-labelledby="titulo-pops">
+                <div class="panel-heading">
+                    <div>
+                        <h3 id="titulo-pops">Checklists de POP</h3>
+                        <p class="muted">Siga o passo a passo de um POP e conclua quando terminar.</p>
+                    </div>
+                </div>
+
+                <form id="form-checklist-pop" class="form-checklist-pop">
+                    <label for="pop-escolhido">POP</label>
+                    <select id="pop-escolhido" required></select>
+                    <label for="texto-checklist">Para quê? <span class="muted">(opcional)</span></label>
+                    <input id="texto-checklist" type="text" maxlength="120" placeholder="Ex.: Cliente Padaria Silva, março" autocomplete="off">
+                    <button class="button button-primary" type="submit">Iniciar checklist</button>
+                </form>
+                <p id="mensagem-pop" class="form-message" role="status"></p>
+
+                <div id="lista-checklists" class="lista-checklists" aria-live="polite"></div>
+                <p id="checklists-vazio" class="muted" hidden>Nenhum checklist de POP aberto. Escolha um POP acima para começar.</p>
+                <details id="concluidos" class="dobra-pop" hidden>
+                    <summary id="concluidos-titulo">Concluídos</summary>
+                    <div id="lista-concluidos" class="lista-checklists"></div>
+                </details>
+            </section>
         </div>
     </main>
 

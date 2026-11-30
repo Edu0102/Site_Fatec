@@ -3,10 +3,8 @@
 (function () {
     'use strict';
 
-    // shortcut: erros aparecem em alert(); a página não tem área de mensagem. Trocar se o design ganhar uma.
-    var AJUDA_LINK = 'Endereço inválido. No Chrome, abra o site, clique na barra de endereço no topo, copie o link (Ctrl+C) e cole aqui (Ctrl+V).';
     function avisar(erro) {
-        alert(/web address/.test(erro.message) ? AJUDA_LINK : erro.message);
+        mostrarAviso(erro.message);
     }
 
     function carregar() {

@@ -113,9 +113,13 @@
                 '<div class="modal-conteudo">' +
                     '<h2 id="modal-foto-titulo">Alterar foto</h2>' +
                     '<p class="muted">Escolha uma imagem para o seu perfil.</p>' +
-                    '<div class="modal-previa" id="modal-previa">' + ICONE_PESSOA + '</div>' +
-                    '<input type="file" id="modal-arquivo" accept="image/*" aria-label="Escolher imagem">' +
-                    '<p class="modal-dica" id="modal-formatos">JPEG, PNG ou WebP, até 2 MB</p>' +
+                    // A própria foto é o botão: o campo de arquivo do navegador fica escondido
+                    '<button type="button" class="modal-previa" id="modal-previa" aria-describedby="modal-formatos">' + ICONE_PESSOA +
+                        '<span class="modal-previa-camada"><i class="bi bi-camera" aria-hidden="true"></i>' +
+                        '<span id="modal-previa-texto">Escolher foto</span></span>' +
+                    '</button>' +
+                    '<input type="file" class="arquivo-escondido" id="modal-arquivo" accept="image/jpeg,image/png,image/webp" tabindex="-1" aria-hidden="true">' +
+                    '<p class="modal-dica" id="modal-formatos">Clique na foto para escolher uma imagem · JPEG, PNG ou WebP, até 2 MB</p>' +
                     '<p class="form-message" id="modal-erro" role="alert"></p>' +
                     '<div class="modal-acoes">' +
                         '<button type="button" class="button button-light" id="modal-cancelar">Cancelar</button>' +
@@ -131,11 +135,6 @@
 
             modal.querySelector("#modal-cancelar").addEventListener("click", function () { modal.close(); });
 
-            // Clique no fundo escurecido (fora do conteúdo) fecha o modal
-            modal.addEventListener("click", function (evento) {
-                if (evento.target === modal) modal.close();
-            });
-
             modal.addEventListener("close", function () {
                 campoArquivo.value = "";
                 erro.textContent = "";
@@ -144,9 +143,11 @@
                 botaoSalvar.disabled = true;
                 previa.style.backgroundImage = "";
                 previa.classList.remove("modal-previa--com-foto");
+                modal.querySelector("#modal-previa-texto").textContent = "Escolher foto";
             });
 
             campoArquivo.addEventListener("change", escolherArquivo);
+            previa.addEventListener("click", function () { campoArquivo.click(); });
 
             botaoSalvar.addEventListener("click", function () {
                 if (!novaTela) return;
@@ -201,6 +202,7 @@
                     novaFoto = tela.toDataURL("image/jpeg", 0.85);
                     previa.style.backgroundImage = fundo(novaFoto);
                     previa.classList.add("modal-previa--com-foto");
+                    modal.querySelector("#modal-previa-texto").textContent = "Trocar foto";
                     botaoSalvar.disabled = false;
                 };
                 imagem.onerror = function () { erro.textContent = "Não foi possível ler esta imagem."; };
@@ -239,9 +241,6 @@
             var erroSenha = modalSenha.querySelector("#minha-senha-erro");
 
             modalSenha.querySelector("#minha-senha-cancelar").addEventListener("click", function () { modalSenha.close(); });
-            modalSenha.addEventListener("click", function (evento) {
-                if (evento.target === modalSenha) modalSenha.close();
-            });
             modalSenha.addEventListener("close", function () {
                 atual.value = "";
                 nova.value = "";

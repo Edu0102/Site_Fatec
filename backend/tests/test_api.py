@@ -13,7 +13,7 @@ def test_schema_created(app):
 
 def test_missing_secret_key(monkeypatch):
     monkeypatch.delenv("SECRET_KEY", raising=False)
-    monkeypatch.setattr("app.load_dotenv", lambda: None)  # ignore a real backend/.env
+    monkeypatch.setattr("app.load_dotenv", lambda *args, **kwargs: None)  # ignore a real backend/.env
     with pytest.raises(RuntimeError, match="SECRET_KEY"):
         create_app({"DATABASE": ":memory:"})
 
@@ -142,7 +142,7 @@ def test_departments_list(app, client):
     r = client.get("/api/departments")
     assert r.status_code == 200 and r.json == []
     client.post("/api/departments", json={"name": " IT ", "code": " ti "})
-    assert client.get("/api/departments").json == [{"id": 1, "name": "IT", "code": "TI", "isActive": True}]
+    assert client.get("/api/departments").json == [{"id": 1, "name": "IT", "code": "TI", "isActive": True, "icon": "bi-folder"}]
 
 
 def test_department_create(app, client):
@@ -152,9 +152,16 @@ def test_department_create(app, client):
     for code in ["TI", "Ti"]:
         r = client.post("/api/departments", json={"name": "Other", "code": code})
         assert r.status_code == 409 and r.json == {"error": "This department code already exists."}
-    for body in [{"name": "  ", "code": "X"}, {"name": "X", "code": " "}, {}]:
+    for body in [{"name": "  ", "code": "X"}, {}]:
         r = client.post("/api/departments", json=body)
-        assert r.status_code == 400 and r.json == {"error": "Name and code are required."}
+        assert r.status_code == 400 and r.json == {"error": "Name is required."}
+    # the page has no code field: code is optional, icon falls back to a folder
+    assert client.post("/api/departments", json={"name": "Societário", "icon": "bi-building"}).status_code == 200
+    assert client.post("/api/departments", json={"name": "RH"}).status_code == 200  # several departments without a code
+    assert client.post("/api/departments", json={"name": "X", "icon": "javascript:alert(1)"}).status_code == 200
+    rows = {d["name"]: d for d in client.get("/api/departments").json}
+    assert (rows["Societário"]["code"], rows["Societário"]["icon"]) == ("", "bi-building")
+    assert rows["X"]["icon"] == "bi-folder"
 
 
 def test_department_create_forbidden(client):
@@ -212,3 +219,27 @@ def test_logout_kills_copied_cookie(app, client):
     assert r.status_code == 401 and r.json == {"error": "Not authenticated."}
     login(client)  # logging in again still works
     assert client.get("/api/auth/me").status_code == 200
+
+
+def test_login_locks_after_five_failures(client):
+    register(client)
+    assert {login(client, password="wrongpassword").status_code for _ in range(5)} == {401}
+    r = login(client)  # right password, but locked
+    assert r.status_code == 429 and r.json == {"error": "Too many attempts. Try again in 15 minutes."}
+    register(client, email="bia@test.com")
+    assert login(client, email="bia@test.com").status_code == 200  # other emails are not locked
+
+
+def test_login_success_clears_failures(client):
+    register(client)
+    for _ in range(4):
+        login(client, password="wrongpassword")
+    assert login(client).status_code == 200
+    assert {login(client, password="wrongpassword").status_code for _ in range(4)} == {401}
+    assert login(client).status_code == 200
+
+
+def test_create_user_needs_valid_email(app, client):
+    login_admin(app, client)
+    r = sign_up(client, email="joao")
+    assert r.status_code == 400 and r.json == {"error": "Enter a valid email."}

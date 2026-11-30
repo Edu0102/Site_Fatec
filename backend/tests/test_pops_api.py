@@ -34,19 +34,19 @@ def test_get_one(app, client):
     give_access(app, 2, shared)
     r = client.get(f"/api/pops/{shared}")
     assert r.status_code == 200
-    assert set(r.json) == {"id", "createdBy", "updatedBy", "title", "description", "filePath", "version", "status",
-                           "createdAtUtc", "updatedAtUtc"}
+    assert set(r.json) == {"id", "createdBy", "updatedBy", "title", "description", "version", "status", "category", "fileName",
+                           "fileSize", "departmentIds", "createdAtUtc", "updatedAtUtc"}
     r = client.get(f"/api/pops/{hidden}")
     assert r.status_code == 404 and r.json == UNAVAILABLE
 
 
 def test_create(app, client):
     login_admin(app, client)
-    r = client.post("/api/pops", json={"title": " Receiving ", "description": "Steps", "filePath": "x.pdf", "version": "1.0"})
+    r = client.post("/api/pops", json={"title": " Receiving ", "description": "Steps", "version": "1.0"})
     assert r.status_code == 200 and r.json == {"message": "POP created.", "id": 1}
     pop = client.get("/api/pops/1").json
     assert pop["title"] == "Receiving" and pop["status"] == "draft" and pop["createdBy"] == 1 and pop["updatedBy"] == 1
-    assert pop["description"] == "Steps" and pop["filePath"] == "x.pdf" and pop["version"] == "1.0"
+    assert pop["description"] == "Steps" and pop["fileName"] is None and pop["version"] == "1.0"
     assert client.post("/api/pops", json={"title": "B", "status": " Published "}).status_code == 200
     assert client.get("/api/pops/2").json["status"] == "published"
     assert client.post("/api/pops", json={"title": "C"}).status_code == 200

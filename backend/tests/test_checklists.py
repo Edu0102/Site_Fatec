@@ -76,7 +76,7 @@ def test_my_checklists(app, client):
     client.post(f"/api/pops/{pop}/checklists", json={"description": "b"})
     r = client.get("/api/me/checklists")
     assert r.status_code == 200 and [c["description"] for c in r.json] == ["b", "a"]
-    assert set(r.json[0]) == {"id", "popId", "userId", "description", "createdAtUtc", "completedAtUtc"}
+    assert set(r.json[0]) == {"id", "popId", "popTitle", "userId", "description", "createdAtUtc", "completedAtUtc"}
 
 
 def test_tick_item(app, client):
@@ -118,3 +118,9 @@ def test_complete(app, client):
     register(client, email="b@test.com")
     login(client, email="b@test.com")
     assert client.post("/api/checklists/1/complete").status_code == 404
+
+
+def test_my_checklists_show_the_pop_title(app, client):
+    pop, _, _ = setup_pop(app, client)
+    client.post(f"/api/pops/{pop}/checklists", json={"description": "a"})
+    assert client.get("/api/me/checklists").json[0]["popTitle"] == "POP 1"

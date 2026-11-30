@@ -79,11 +79,13 @@ def test_department_edit(app, client):
     client.post("/api/departments", json={"name": "Fiscal", "code": "FS"})
     r = client.put("/api/departments/1", json={"name": " Tech ", "code": " tec ", "isActive": False})
     assert r.status_code == 200 and r.json == {"message": "Department updated."}
-    assert client.get("/api/departments").json[0] == {"id": 1, "name": "Tech", "code": "TEC", "isActive": False}
+    assert client.get("/api/departments").json[0] == {"id": 1, "name": "Tech", "code": "TEC", "isActive": False, "icon": "bi-folder"}
     r = client.put("/api/departments/1", json={"name": "Tech", "code": "fs", "isActive": True})
     assert r.status_code == 409 and r.json == {"error": "This department code already exists."}
     r = client.put("/api/departments/1", json={"name": " ", "code": "X", "isActive": True})
-    assert r.status_code == 400 and r.json == {"error": "Name and code are required."}
+    assert r.status_code == 400 and r.json == {"error": "Name is required."}
+    assert client.put("/api/departments/1", json={"name": "Tech", "isActive": True, "icon": "bi-gear"}).status_code == 200
+    assert client.get("/api/departments").json[0]["icon"] == "bi-gear"
     r = client.put("/api/departments/1", json={"name": "A", "code": "X"})
     assert r.status_code == 400 and r.json == {"error": "isActive must be true or false."}
     r = client.put("/api/departments/999", json={"name": "A", "code": "X", "isActive": True})

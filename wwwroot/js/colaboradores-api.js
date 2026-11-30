@@ -6,14 +6,8 @@
     'use strict';
 
     var $ = function (s) { return document.querySelector(s); };
-    var usuarios = [], departamentos = [], atual = null, alvo = null;
+    var usuarios = [], departamentos = [], atual = null, alvo = null, eu = null; // eu = id do admin logado
 
-    function el(tag, classe, texto) {
-        var e = document.createElement(tag);
-        if (classe) e.className = classe;
-        if (texto !== undefined && texto !== null) e.textContent = texto;
-        return e;
-    }
 
     function icone(nome) {
         var i = el('i', 'bi ' + nome);
@@ -26,6 +20,24 @@
         b.type = 'button';
         Object.keys(dados || {}).forEach(function (k) { b.dataset[k] = dados[k]; });
         return b;
+    }
+
+    // Sem foto o backend responde 404: as iniciais ficam visíveis.
+    // Cada foto é baixada uma vez por visita (a API não deixa o navegador guardar em cache).
+    var fotos = {}; // id -> Promise da URL local da foto (null sem foto)
+    function foto(avatar, id) {
+        avatar.style.backgroundImage = '';
+        avatar.classList.remove('func-avatar--foto');
+        if (!fotos[id]) {
+            fotos[id] = fetch('/api/users/' + id + '/photo').then(function (r) {
+                return r.ok ? r.blob().then(function (b) { return URL.createObjectURL(b); }) : null;
+            }).catch(function () { return null; });
+        }
+        fotos[id].then(function (url) {
+            if (!url) return;
+            avatar.style.backgroundImage = 'url("' + url + '")';
+            avatar.classList.add('func-avatar--foto');
+        });
     }
 
     function iniciais(nome) {
@@ -45,27 +57,12 @@
     function porId(id) { return usuarios.filter(function (u) { return String(u.id) === String(id); })[0]; }
     function deptosAtivos() { return departamentos.filter(function (d) { return d.isActive; }); }
 
-    // Erros do backend (em inglês) que esta página pode mostrar
-    var TRADUCAO = {
-        'Name, email and password are required.': 'Preencha nome, e-mail e senha.',
-        'Password must have at least 8 characters.': 'A senha precisa de pelo menos 8 caracteres.',
-        'This email is already registered.': 'Este e-mail já está cadastrado.',
-        "Name can't be empty.": 'Informe o nome.',
-        'Enter a valid email.': 'Informe um e-mail válido.',
-        "You can't change your own role or active status.": 'Você não pode desativar a sua própria conta.',
-        'This user is already assigned to the department.': 'O colaborador já tem acesso a este departamento.',
-        "The end date can't be before the start date.": 'A data final não pode ser antes da inicial.',
-        "The end date can't be in the past.": 'A data final já passou.',
-        'Dates must be YYYY-MM-DD.': 'Confira as datas informadas.',
-        'User not found.': 'Colaborador não encontrado.',
-        'This user is not in the department.': 'O colaborador não está neste departamento.'
-    };
 
     function falhou(alvoMensagem) {
         return function (erro) {
-            var texto = TRADUCAO[erro.message] || erro.message;
+            var texto = traduzir(erro.message);
             if (alvoMensagem) alvoMensagem.textContent = texto;
-            else alert(texto); // shortcut: ações da ficha sem área de mensagem própria
+            else mostrarAviso(texto); // ações da ficha não têm área de mensagem própria
         };
     }
 
@@ -86,7 +83,9 @@
         var pessoa = el('div', 'func-pessoa');
         var texto = el('div');
         texto.append(el('strong', null, u.name + (u.isActive ? '' : ' (inativo)')), el('small', null, u.email));
-        pessoa.append(el('span', 'func-avatar', iniciais(u.name)), texto);
+        var avatar = el('span', 'func-avatar', iniciais(u.name));
+        foto(avatar, u.id);
+        pessoa.append(avatar, texto);
         var c1 = el('td');
         c1.appendChild(pessoa);
 
@@ -157,11 +156,17 @@
         var u = porId(atual);
         if (!u) return;
         $('#ficha-iniciais').textContent = iniciais(u.name);
+        foto($('#ficha-iniciais'), u.id);
         $('#ficha-nome').textContent = u.name + (u.isActive ? '' : ' (inativo)');
         $('#ficha-email').textContent = u.email;
         $('#ficha-desativar').hidden = !u.isActive;
         $('#ficha-reativar').hidden = u.isActive;
         $('#ficha-reativar').dataset.reativar = u.id;
+        var admin = u.role === 'admin';
+        $('#ficha-papel-atual').textContent = admin ? 'Administrador' : 'Colaborador';
+        // Ninguém muda o próprio papel (o backend também recusa); inativos precisam ser reativados antes
+        $('#ficha-papel').hidden = String(u.id) === String(eu) || !u.isActive;
+        $('#ficha-papel-rotulo').textContent = admin ? 'Tornar colaborador' : 'Tornar administrador';
 
         var fixos = $('#ficha-setores-fixos');
         fixos.textContent = '';
@@ -246,7 +251,8 @@
         }).catch(falhou());
     }
 
-    function iniciarAdmin() {
+    function iniciarAdmin(meuId) {
+        eu = meuId;
         document.addEventListener('colaborador:ver', function (e) {
             atual = e.detail.id;
             desenharFicha();
@@ -266,6 +272,15 @@
                 if (abrir.dataset.abrir === 'modal-senha') { $('#senha-temporaria').value = ''; $('#senha-mensagem').textContent = ''; }
                 if (abrir.dataset.abrir === 'modal-excluir') $('#desativar-mensagem').textContent = '';
                 if (abrir.dataset.abrir === 'modal-adicionar') $('#novo-mensagem').textContent = '';
+                if (abrir.dataset.abrir === 'modal-papel') {
+                    var p = porId(alvo), promover = p && p.role !== 'admin';
+                    $('#papel-titulo').textContent = promover ? 'Tornar administrador' : 'Tornar colaborador';
+                    $('#papel-texto').textContent = !p ? '' : promover
+                        ? p.name + ' vai poder criar e editar POPs, links, contatos, departamentos e colaboradores, e mudar o papel de outras pessoas.'
+                        : p.name + ' volta a ser colaborador e perde o acesso às telas de administração na hora.';
+                    $('#papel-confirmar').dataset.papel = promover ? 'admin' : 'basic';
+                    $('#papel-mensagem').textContent = '';
+                }
                 return;
             }
             var reativar = e.target.closest('[data-reativar]');
@@ -308,7 +323,7 @@
                     return Promise.all(deptos.map(function (d) {
                         return api('POST', '/api/user-departments', { userId: criado.id, departmentId: d, accessType: 'member' });
                     })).catch(function () {
-                        alert('Colaborador criado, mas não foi possível atribuir todos os departamentos. Confira na ficha.');
+                        mostrarAviso('Colaborador criado, mas não foi possível atribuir todos os departamentos. Confira na ficha.');
                     }).then(carregar);
                 }).catch(falhou(msg));
         });
@@ -321,6 +336,11 @@
         $('#senha-redefinir').addEventListener('click', function () {
             api('PUT', '/api/users/' + alvo, { password: $('#senha-temporaria').value })
                 .then(function () { $('#modal-senha').close(); }).catch(falhou($('#senha-mensagem')));
+        });
+
+        $('#papel-confirmar').addEventListener('click', function () {
+            api('PUT', '/api/users/' + alvo, { role: this.dataset.papel })
+                .then(function () { $('#modal-papel').close(); return carregar(); }).catch(falhou($('#papel-mensagem')));
         });
 
         $('#desativar-confirmar').addEventListener('click', function () {
@@ -345,7 +365,7 @@
     }
 
     window.usuario.then(function (user) {
-        if (user.role === 'admin') iniciarAdmin();
+        if (user.role === 'admin') iniciarAdmin(user.id);
         else iniciarColaborador();
     }).catch(function () {}); // sem sessão: api.js já levou para o login
 })();

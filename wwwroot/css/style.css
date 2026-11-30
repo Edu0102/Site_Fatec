@@ -205,14 +205,6 @@ button { cursor: pointer; }
     color: var(--cor-texto-suave);
 }
 
-.eyebrow {
-    margin: 0 0 var(--esp-1);
-    color: var(--cor-link);
-    font-size: 0.75rem;
-    font-weight: 700;
-    letter-spacing: 0.1em;
-}
-
 
 /* 5. MARCA, TÍTULO E ÁREA DO USUÁRIO ---------------------------------------- */
 .header-logo {
@@ -221,17 +213,6 @@ button { cursor: pointer; }
     gap: var(--esp-3);
     font-weight: 700;
     line-height: 1.2;
-}
-
-.logo-circulo {
-    display: grid;
-    flex: none;
-    place-items: center;
-    width: 3.25rem;
-    height: 3.25rem;
-    border: 0.1875rem solid #fff;
-    border-radius: 50%;
-    font-size: 0.75rem;
 }
 
 .header-titulo {
@@ -463,13 +444,6 @@ input[type="radio"] {
 
 .form-stack label:not(:first-child) { margin-top: var(--esp-2); }
 
-.form-actions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--esp-3);
-    margin-top: var(--esp-3);
-}
-
 .form-message {
     min-height: 1.5rem;
     margin: var(--esp-2) 0 var(--esp-3);
@@ -479,8 +453,6 @@ input[type="radio"] {
 
 /* Classes aplicadas pelo JS do login e do cadastro */
 .mensagem-erro { color: var(--cor-perigo); }
-.mensagem-sucesso { color: var(--cor-sucesso); }
-
 
 /* 9. PAINÉIS ------------------------------------------------------------- */
 .panel {
@@ -503,29 +475,6 @@ input[type="radio"] {
 .panel-heading p { margin: 0; }
 
 /* Painel da visão administrativa (hidden até o JS ativar) */
-.admin-panel {
-    display: grid;
-    gap: var(--esp-4);
-    margin-bottom: var(--esp-5);
-    padding: var(--esp-5);
-    border: 1px solid var(--cor-destaque-borda);
-    border-radius: var(--raio-md);
-    background: var(--cor-destaque);
-}
-
-.admin-panel--linha {
-    grid-template-columns: 1fr auto;
-    align-items: center;
-}
-
-.admin-panel h3 { margin-bottom: var(--esp-1); }
-
-.admin-panel p {
-    margin: 0;
-    color: var(--cor-texto-suave);
-    font-size: 0.875rem;
-}
-
 
 /* 10. ETIQUETAS ----------------------------------------------------------- */
 .tag,
@@ -656,6 +605,56 @@ input[type="radio"] {
 
 .modal-previa--com-foto svg { display: none; }
 
+/* A foto é um botão: no hover/foco aparece a camada "Escolher foto" e o círculo cresce um pouco */
+button.modal-previa {
+    position: relative;
+    padding: 0;
+    font: inherit;
+    cursor: pointer;
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+button.modal-previa:hover,
+button.modal-previa:focus-visible {
+    transform: scale(1.05);
+    box-shadow: 0 0 0 6px var(--cor-destaque);
+}
+
+.modal-previa-camada {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-content: center;
+    justify-items: center;
+    gap: 0.125rem;
+    background: rgb(10 20 45 / 55%);
+    color: #fff;
+    font-size: 0.75rem;
+    font-weight: 600;
+    opacity: 0;
+    transition: opacity 0.2s ease;
+}
+
+.modal-previa-camada .bi { font-size: 1.25rem; transform: translateY(4px); transition: transform 0.2s ease; }
+button.modal-previa:hover .modal-previa-camada,
+button.modal-previa:focus-visible .modal-previa-camada { opacity: 1; }
+button.modal-previa:hover .modal-previa-camada .bi,
+button.modal-previa:focus-visible .modal-previa-camada .bi { transform: none; }
+
+/* Campo de arquivo do navegador escondido (o clique vem de um botão próprio) */
+.arquivo-escondido {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    button.modal-previa, .modal-previa-camada, .modal-previa-camada .bi { transition: none; }
+}
+
 .modal-dica {
     margin: 0;
     color: var(--cor-texto-suave);
@@ -676,8 +675,6 @@ input[type="radio"] {
 
 /* 14. TELAS PEQUENAS ------------------------------------------------------ */
 @media (max-width: 40rem) {
-    .logo-texto { display: none; }
-    .admin-panel--linha { grid-template-columns: 1fr; }
     .panel { padding: var(--esp-4); }
 }
 

@@ -15,6 +15,7 @@ CREATE TABLE IF NOT EXISTS "Department"(
 	"department_name"	TEXT NOT NULL,
 	"department_code"	TEXT UNIQUE,
 	"is_active"	INTEGER,
+	"department_icon"	TEXT NOT NULL DEFAULT 'bi-folder',
 	"created_at_utc"	TEXT,
 	"updated_at_utc"	TEXT,
 	PRIMARY KEY("department_id" AUTOINCREMENT)
@@ -37,6 +38,9 @@ CREATE TABLE IF NOT EXISTS "Pop" (
     "pop_title" TEXT NOT NULL,
     "pop_description" TEXT,
     "pop_file_path" TEXT,
+    "pop_file_name" TEXT,
+    "pop_file_size" INTEGER,
+    "pop_category" TEXT NOT NULL DEFAULT 'POP',
     "pop_version" TEXT,
     "pop_status" TEXT NOT NULL DEFAULT 'draft' CHECK ("pop_status" IN ('draft','published','archived')),
     "created_at_utc" TEXT,
@@ -176,4 +180,12 @@ CREATE TABLE IF NOT EXISTS "ToolUsage" (
     PRIMARY KEY ("user_id", "tool_id"),
     FOREIGN KEY ("user_id") REFERENCES "User"("user_id"),
     FOREIGN KEY ("tool_id") REFERENCES "Tool"("tool_id")
+);
+CREATE TABLE IF NOT EXISTS "PersonalTask" (
+    "task_id" INTEGER PRIMARY KEY AUTOINCREMENT,
+    "user_id" INTEGER NOT NULL,
+    "task_text" TEXT NOT NULL,
+    "is_done" INTEGER NOT NULL DEFAULT 0,
+    "created_at_utc" TEXT,
+    FOREIGN KEY ("user_id") REFERENCES "User"("user_id")
 );

@@ -28,11 +28,11 @@ def list_for_user(user_id):
     """The user's current departments (not revoked, started, not expired), by name."""
     now = utc_now()
     rows = get_db().execute(
-        'SELECT DISTINCT d.department_id, d.department_name, d.department_code, d.is_active FROM "UserDepartment" ud '
+        'SELECT DISTINCT d.department_id, d.department_name, d.department_code, d.is_active, d.department_icon FROM "UserDepartment" ud '
         'JOIN "Department" d ON d.department_id = ud.department_id WHERE ud.user_id = ? AND ud.revoked_at_utc IS NULL '
         'AND (ud.valid_from_utc IS NULL OR ud.valid_from_utc <= ?) AND (ud.expires_at_utc IS NULL OR ud.expires_at_utc > ?) '
         'ORDER BY d.department_name', (user_id, now, now)).fetchall()
-    return [{"id": r[0], "name": r[1] or "", "code": r[2] or "", "isActive": r[3] == 1} for r in rows]
+    return [{"id": r[0], "name": r[1] or "", "code": r[2] or "", "isActive": r[3] == 1, "icon": r[4]} for r in rows]
 
 
 def colleagues(user_id):

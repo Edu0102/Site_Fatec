@@ -4,73 +4,28 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="description" content="Consulte procedimentos, protocolos e documentos dos departamentos da F.R.Cont.">
-    <title>Central de POP's</title>
+    <title>Central de POPs · F.R.Cont WorkFlow</title>
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
     <link rel="stylesheet" href="../css/style.css">
     <link rel="stylesheet" href="../css/paginas.css">
     <script src="../js/menu-usuario.js"></script>
     <script src="/js/api.js"></script>
     <script src="../js/header.js" defer></script>
+    <script src="../js/tour.js" defer></script>
     <script src="../js/menu-lateral.js" defer></script>
     <script src="../js/centralpop.js" defer></script>
 </head>
 <body class="com-menu">
 
-    <!-- Barra superior: só aparece no celular -->
-    <div class="topo-mobile">
-        <button type="button" class="menu-toggle" id="menu-abrir" aria-controls="menu-lateral" aria-expanded="false" aria-label="Abrir menu">
-            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" d="M4 7h16M4 12h16M4 17h16"/></svg>
-        </button>
-        <span class="topo-titulo">Central de POP's</span>
-    </div>
-    <div class="menu-fundo" id="menu-fundo" hidden></div>
-
-    <aside class="menu-lateral" id="menu-lateral">
-        <a class="header-logo menu-marca" href="../index.html">
-            <img class="logo-img" src="/assets/Logo.svg" alt="F.R.Cont">
-        </a>
-
-        <nav class="menu-nav" aria-label="Principal">
-            <ul class="menu-lista">
-                <li><a class="menu-link" href="../index.html">Início</a></li>
-                <li><a class="menu-link" href="checklist.html">Checklist <span class="menu-contador" id="nav-contador-checklist" hidden></span></a></li>
-                <li><a class="menu-link" href="centralpop.html" aria-current="page">POP's <span class="menu-contador" id="nav-contador-pops" hidden></span></a></li>
-                <li><a class="menu-link" href="centrallink.html">Central Links</a></li>
-                <li><a class="menu-link" href="listatelefonica.html">Lista telefônica</a></li>
-                <li><a class="menu-link" href="ferramentas.html">Ferramentas</a></li>
-                <li><a class="menu-link" href="colaboradores.html">Colaboradores</a></li>
-            </ul>
-        </nav>
-
-        <!-- Usuário no rodapé do menu (o dropdown abre para cima) -->
-        <div class="menu-usuario">
-            <div class="header-usuario" id="header-usuario">
-                <button type="button" class="usuario-botao" id="usuario-botao" aria-haspopup="true" aria-expanded="false" aria-controls="usuario-menu">
-                    <span class="avatar" id="usuario-foto"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 12a5 5 0 1 0 0-10 5 5 0 0 0 0 10Zm0 2c-4.4 0-8 2.2-8 5v1h16v-1c0-2.8-3.6-5-8-5Z"/></svg></span>
-                    <span class="usuario-info">
-                        <span class="usuario-nome" id="usuario-nome">Nome do colaborador</span>
-                    </span>
-                    <svg class="usuario-seta" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" d="m6 9 6 6 6-6"/></svg>
-                </button>
-                <ul class="usuario-menu" id="usuario-menu" hidden>
-                    <li><button type="button" id="menu-tema">Tema escuro</button></li>
-                    <li><button type="button" id="menu-senha">Alterar senha</button></li>
-                    <li><a href="#">Tutorial</a></li>
-                    <li><a href="feedback.html">Feedback</a></li>
-                    <li class="menu-separado"><a class="menu-sair" id="menu-sair" href="../login.html">Logout</a></li>
-                </ul>
-            </div>
-        </div>
-    </aside>
+    <script src="/js/menu.js" data-titulo="Central de POPs"></script>
 
     <main class="container">
         <div class="tel-topo">
             <div class="page-heading">
-                <p class="eyebrow">02 / POP'S</p>
-                <h2 id="titulo-pagina">Central de POP's</h2>
+                <h2 id="titulo-pagina">Central de POPs</h2>
                 <p class="subtitle">Procedimentos, protocolos e documentos de cada departamento.</p>
             </div>
-            <button type="button" class="button button-primary" id="btn-adicionar-documento">
+            <button type="button" class="button button-primary" id="btn-adicionar-documento" data-so-admin>
                 <i class="bi bi-plus-lg" aria-hidden="true"></i> Adicionar documento
             </button>
         </div>
@@ -117,16 +72,33 @@
                     <label class="preset"><input type="radio" name="categoria" value="Outro documento"><span>Outro documento</span></label>
                 </div>
 
-                <span class="rotulo">Arquivo</span>
-                <label class="zona-arquivo" for="arquivo-documento">
+                <span class="rotulo">Arquivo <span class="muted">(opcional, até 20 MB)</span></span>
+                <input id="arquivo-documento" class="arquivo-escondido" name="arquivo" type="file" accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.odt,.ods,.txt,.png,.jpg,.jpeg">
+                <label class="zona-arquivo" for="arquivo-documento" id="zona-arquivo">
                     <i class="bi bi-cloud-arrow-up" aria-hidden="true"></i>
                     <span><strong>Clique para escolher</strong> ou arraste o arquivo aqui</span>
-                    <span class="muted" id="arquivo-nome">Nenhum arquivo escolhido</span>
-                    <input id="arquivo-documento" name="arquivo" type="file">
+                    <span class="muted">PDF, Office, texto ou imagem</span>
                 </label>
+                <!-- Arquivo escolhido (ou o atual, na edição): aparece no lugar da área acima -->
+                <div class="anexo" id="anexo" hidden>
+                    <span class="anexo-icone"><i class="bi bi-file-earmark-check" aria-hidden="true"></i></span>
+                    <div class="anexo-texto">
+                        <strong id="anexo-nome"></strong>
+                        <span class="anexo-info"><i class="bi bi-check-circle-fill" aria-hidden="true"></i> <span id="anexo-info"></span></span>
+                    </div>
+                    <button type="button" class="button button-light button-pequeno" id="anexo-trocar">Trocar</button>
+                    <button type="button" class="botao-icone botao-icone--perigo" id="anexo-remover" aria-label="Remover arquivo escolhido" title="Remover"><i class="bi bi-x-lg" aria-hidden="true"></i></button>
+                </div>
 
                 <label for="observacao-documento">Observações <span class="muted">(opcional)</span></label>
                 <textarea id="observacao-documento" name="observacao" maxlength="250" placeholder="Breve descrição do conteúdo"></textarea>
+
+                <label for="itens-checklist">Itens do checklist <span class="muted">(um por linha)</span></label>
+                <textarea id="itens-checklist" name="itens" rows="5" placeholder="Ex.: Conferir as notas fiscais do mês"></textarea>
+
+                <span class="rotulo">Links e contatos deste POP</span>
+                <input type="search" id="vinculos-busca" placeholder="Filtrar links e contatos" aria-label="Filtrar links e contatos" autocomplete="off">
+                <div class="vinculos" id="vinculos-lista"></div>
                 <p class="form-message" id="documento-mensagem" role="alert"></p>
             </div>
             <div class="modal-acoes">
@@ -134,17 +106,6 @@
                 <button type="submit" class="button button-primary">Salvar</button>
             </div>
         </form>
-    </dialog>
-
-    <dialog class="modal" id="modal-documento-excluir">
-        <div class="modal-conteudo">
-            <h2>Excluir documento</h2>
-            <p class="muted">O documento e o arquivo serão apagados. Esta ação não pode ser desfeita.</p>
-            <div class="modal-acoes">
-                <button type="button" class="button button-light" data-fechar>Cancelar</button>
-                <button type="button" class="button button-perigo" id="documento-confirmar-exclusao">Excluir</button>
-            </div>
-        </div>
     </dialog>
 
     <!-- Novo / editar departamento (menu flutuante) -->
@@ -181,11 +142,11 @@
 
     <dialog class="modal" id="modal-departamento-excluir">
         <div class="modal-conteudo">
-            <h2 id="departamento-excluir-titulo">Excluir departamento</h2>
+            <h2 id="departamento-excluir-titulo">Desativar departamento</h2>
             <p class="aviso-perigo" id="departamento-excluir-aviso"></p>
             <div class="modal-acoes">
                 <button type="button" class="button button-light" data-fechar>Cancelar</button>
-                <button type="button" class="button button-perigo" id="departamento-confirmar-exclusao">Excluir tudo</button>
+                <button type="button" class="button button-perigo" id="departamento-confirmar-exclusao">Desativar</button>
             </div>
         </div>
     </dialog>

@@ -3,12 +3,11 @@
 (function () {
     'use strict';
 
-    var AJUDA_LINK = 'Endereço inválido. No Chrome, abra o site, clique na barra de endereço no topo, copie o link (Ctrl+C) e cole aqui (Ctrl+V).';
     var idDoFiltro = {}; // nome -> id, para excluir filtros
 
-    // shortcut: erros aparecem em alert(), como em Ferramentas. Recarrega para desfazer o que a página já mostrou.
+    // Mostra o erro e recarrega para desfazer o que a página já mostrou
     function avisar(erro) {
-        alert(/web address/.test(erro.message) ? AJUDA_LINK : erro.message);
+        mostrarAviso(erro.message);
         carregar();
     }
 
@@ -29,7 +28,7 @@
                 return { id: l.id, titulo: l.title, descricao: l.description, url: l.url, assunto: l.subject,
                          tags: l.tags, data: data(l.updatedAtUtc) };
             }));
-        }).catch(function (erro) { alert(erro.message); });
+        }).catch(function (erro) { mostrarAviso(erro.message); });
     }
 
     document.addEventListener('link:salvar', function (e) {

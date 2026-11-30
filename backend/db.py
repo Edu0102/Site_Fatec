@@ -22,7 +22,7 @@ def close_db(e=None):
 
 def init_db(app):
     """Create the tables from schema.sql (CREATE TABLE IF NOT EXISTS)."""
-    with open(os.path.join(app.root_path, "schema.sql"), encoding="utf-8") as f:
+    with open(app.config["SCHEMA"], encoding="utf-8") as f:
         schema = f.read()
     with app.app_context():
         db = get_db()
@@ -70,3 +70,10 @@ def _add_missing_columns(db):
             db.execute(f'ALTER TABLE "Link" ADD COLUMN {col} TEXT NOT NULL DEFAULT \'\'')
         db.execute('UPDATE "Link" SET link_title = link_path')  # old links had no title
         db.commit()
+    # one check per column, so a start that stopped halfway can finish next time
+    for table, col, ddl in (("Pop", "pop_file_name", "TEXT"), ("Pop", "pop_file_size", "INTEGER"),
+                            ("Pop", "pop_category", "TEXT NOT NULL DEFAULT 'POP'"),
+                            ("Department", "department_icon", "TEXT NOT NULL DEFAULT 'bi-folder'")):
+        if col not in _columns(db, table):
+            db.execute(f'ALTER TABLE "{table}" ADD COLUMN {col} {ddl}')
+            db.commit()

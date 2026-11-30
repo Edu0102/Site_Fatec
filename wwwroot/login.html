@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Login Seguro</title>
+    <title>Entrar · F.R.Cont WorkFlow</title>
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
     <link rel="stylesheet" href="css/style.css">
     <link rel="stylesheet" href="css/paginas.css">
@@ -12,7 +12,7 @@
 
     <div class="auth-card" id="telaLogin">
 
-        <div class="auth-icone" aria-hidden="true">🔐</div>
+        <img class="auth-logo logo-img" src="/assets/Logo.svg" alt="F.R.Cont">
 
         <h1>F.R.Cont WorkFlow</h1>
         <p class="auth-descricao">
@@ -64,8 +64,6 @@
 
         <p id="mensagem" class="auth-mensagem" role="status" aria-live="polite"></p>
 
-        <p class="auth-rodape">Sistema de autenticação</p>
-
     </div>
 
     <script src="/js/api.js"></script>
@@ -93,16 +91,24 @@
         // Verificar o login
         form.onsubmit = async function(event) {
             event.preventDefault();
+            var email = document.getElementById("usuario").value.trim();
             try {
                 await api("POST", "/api/auth/login", {
-                    email: document.getElementById("usuario").value.trim(),
+                    email: email,
                     password: document.getElementById("senha").value
                 });
+                // Guarda (ou esquece) o e-mail só depois do login certo, com o e-mail que foi usado
+                if (document.getElementById("lembrar").checked) localStorage.setItem("emailSalvo", email);
+                else localStorage.removeItem("emailSalvo");
                 window.location.href = "/";
             } catch (erro) {
                 mensagem.classList.add("mensagem-erro");
                 // O backend responde "Not authenticated." para qualquer credencial errada
-                mensagem.textContent = erro.message === "Not authenticated." ? "E-mail ou senha inválidos." : erro.message;
+                var traducao = {
+                    "Not authenticated.": "E-mail ou senha inválidos.",
+                    "Too many attempts. Try again in 15 minutes.": "Muitas tentativas erradas. Tente de novo em 15 minutos."
+                };
+                mensagem.textContent = traducao[erro.message] || erro.message;
             }
         };
 
@@ -110,17 +116,6 @@
         fetch("/api/auth/me").then(function(resposta) {
             if (resposta.ok) window.location.href = "/";
         });
-
-        // Guardar somente o e-mail, se o usuário quiser
-        document.getElementById("lembrar").onchange = function() {
-            var campoEmail = document.getElementById("usuario");
-
-            if (this.checked) {
-                localStorage.setItem("emailSalvo", campoEmail.value);
-            } else {
-                localStorage.removeItem("emailSalvo");
-            }
-        };
 
         // Recuperar o e-mail salvo
         var emailSalvo = localStorage.getItem("emailSalvo");

@@ -1,19 +1,44 @@
-from flask import Blueprint, jsonify, session
+import time
+
+from flask import Blueprint, current_app, jsonify, request, session
 
 from auth import NOT_AUTHENTICATED, current_user, login_required
 from repositories import users
 from routes import json_field
-from security import verify_password
+from security import hash_password, verify_password
 
 bp = Blueprint("auth", __name__)
+MAX_FAILS, LOCK_SECONDS = 5, 15 * 60
+TOO_MANY = {"error": "Too many attempts. Try again in 15 minutes."}
+# Checked when the email doesn't exist, so a wrong email takes as long as a wrong password
+DUMMY_HASH = hash_password("not-a-real-password")
+
+
+def _fails():
+    """Failed logins per (IP, email): {key: (count, time of first failure)}.
+    shortcut: kept in this process's memory (lost on restart, not shared); fine for one server process."""
+    return current_app.extensions.setdefault("login_fails", {})
 
 
 @bp.post("/auth/login")
 def login():
-    """Start a session; every failure gives the same 401."""
-    user = users.get_by_email(json_field("email").strip().lower())
-    if user is None or user["is_active"] != 1 or not verify_password(json_field("password"), user["user_password_hash"]):
+    """Start a session; every failure gives the same 401. 5 failures lock that email on that IP for 15 minutes."""
+    email, now = json_field("email").strip().lower(), time.time()
+    fails, key = _fails(), (request.remote_addr, email)
+    count, since = fails.get(key, (0, now))
+    if now - since >= LOCK_SECONDS:
+        count, since = 0, now
+    if count >= MAX_FAILS:
+        return jsonify(TOO_MANY), 429
+    user = users.get_by_email(email)
+    password_ok = verify_password(json_field("password"), user["user_password_hash"] if user else DUMMY_HASH)
+    if user is None or user["is_active"] != 1 or not password_ok:
+        if len(fails) > 10_000:  # drop expired entries so the dict can't grow forever
+            for k in [k for k, (_, s) in fails.items() if now - s >= LOCK_SECONDS]:
+                del fails[k]
+        fails[key] = (count + 1, since)
         return jsonify(NOT_AUTHENTICATED), 401
+    fails.pop(key, None)
     session.clear()
     session.permanent = True
     session.update(user_id=user["user_id"], sv=user["user_session_version"])

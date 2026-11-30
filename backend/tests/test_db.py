@@ -111,3 +111,21 @@ def test_phone_migration_resumes_after_a_stop(tmp_path):
     assert con.execute('SELECT phone_id, contact_name FROM "PhoneNumber"').fetchall() == [(9, "1234")]
     assert "PhoneNumber_old" not in _tables(path)
     con.close()
+
+
+def test_old_pop_and_department_get_new_columns(tmp_path):
+    path = str(tmp_path / "old.db")
+    con = sqlite3.connect(path)
+    con.execute(OLD_USER_TABLE)
+    con.executescript(OLD_LINK_PHONE_POP)
+    con.execute('CREATE TABLE "Department" ("department_id" INTEGER PRIMARY KEY AUTOINCREMENT, "department_name" TEXT NOT NULL, '
+                '"department_code" TEXT UNIQUE, "is_active" INTEGER, "created_at_utc" TEXT, "updated_at_utc" TEXT)')
+    con.execute('INSERT INTO "Department" (department_name, is_active) VALUES (?, 1)', ("Fiscal",))
+    con.commit()
+    con.close()
+    create_app({"TESTING": True, "SECRET_KEY": "test", "DATABASE": path})
+    con = sqlite3.connect(path)
+    assert con.execute('SELECT department_icon FROM "Department"').fetchone() == ("bi-folder",)
+    assert con.execute('SELECT pop_category, pop_file_name, pop_file_size FROM "Pop"').fetchone() == ("POP", None, None)
+    assert "PersonalTask" in _tables(path)
+    con.close()

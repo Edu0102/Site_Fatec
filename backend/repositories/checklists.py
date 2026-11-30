@@ -35,9 +35,11 @@ def get(checklist_id):
 
 
 def list_for_user(user_id):
-    """The user's checklists, newest first, without items."""
-    rows = get_db().execute('SELECT checklist_id, pop_id, user_id, checklist_description, created_at_utc, completed_at_utc FROM "Checklist" WHERE user_id = ? ORDER BY checklist_id DESC', (user_id,))
-    return [_to_dict(r) for r in rows]
+    """The user's checklists, newest first, without items, with the POP's title."""
+    rows = get_db().execute(
+        'SELECT c.checklist_id, c.pop_id, c.user_id, c.checklist_description, c.created_at_utc, c.completed_at_utc, p.pop_title '
+        'FROM "Checklist" c JOIN "Pop" p ON p.pop_id = c.pop_id WHERE c.user_id = ? ORDER BY c.checklist_id DESC', (user_id,))
+    return [{**_to_dict(r), "popTitle": r["pop_title"]} for r in rows]
 
 
 def _owned_state(checklist_id, user_id):

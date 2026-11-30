@@ -6,9 +6,9 @@
     var idDoFiltro = {};      // nome -> id, para excluir filtros
     var idDoDepartamento = {}; // nome -> id (todos, até inativos, para não perder o departamento ao editar)
 
-    // shortcut: erros aparecem em alert(), como em Ferramentas. Recarrega para desfazer o que a página já mostrou.
+    // Mostra o erro e recarrega para desfazer o que a página já mostrou
     function avisar(erro) {
-        alert(erro.message);
+        mostrarAviso(erro.message);
         carregar();
     }
 
@@ -32,7 +32,7 @@
                     return { id: c.id, nome: c.name, setor: c.department || '', ramal: c.extension,
                              telefone: c.phoneNumber, email: c.email, tags: c.tags };
                 }));
-            }).catch(function (erro) { alert(erro.message); });
+            }).catch(function (erro) { mostrarAviso(erro.message); });
     }
 
     document.addEventListener('contato:salvar', function (e) {

@@ -22,6 +22,8 @@ def create_user():
     name, email, password = json_field("name"), json_field("email"), json_field("password")
     if not name.strip() or not email.strip() or not password.strip():
         return jsonify(error="Name, email and password are required."), 400
+    if "@" not in email:
+        return jsonify(error="Enter a valid email."), 400
     if len(password) < 8:
         return jsonify(error="Password must have at least 8 characters."), 400
     new_id = users.add(name.strip(), email.strip().lower(), hash_password(password))
