@@ -71,14 +71,13 @@ Site_Fatec/
 ├── docs/manuais/           # fontes HTML dos 3 PDFs, manual.css, img/, gerar-pdfs.ps1
 ├── build.ps1               # testes + PyInstaller + monta dist\FRCont WorkFlow
 ├── instalar.ps1 / desinstalar.ps1  # instalação no servidor (administrador)
-├── wwwroot/
-│   ├── index.html          # Hub inicial
-│   ├── login.html          # Login "F.R.Cont WorkFlow"
-│   ├── html/               # demais páginas
-│   ├── css/                # paginas.css, style.css
-│   ├── js/                 # <pagina>.js (interface do time de design) + <pagina>-api.js (ligação com o backend)
-│   └── assets/             # logo
-└── docs/superpowers/       # planos de implementação e HANDOFF.md (estado atual do trabalho)
+└── wwwroot/
+    ├── index.html          # Hub inicial
+    ├── login.html          # Login "F.R.Cont WorkFlow"
+    ├── html/               # demais páginas
+    ├── css/                # paginas.css, style.css
+    ├── js/                 # <pagina>.js (interface do time de design) + <pagina>-api.js (ligação com o backend)
+    └── assets/             # logo
 ```
 
 ## Páginas e situação
