@@ -34,3 +34,6 @@ backend/requirements-build.txt
 # dados de demonstração (só no PC do Eduardo)
 backend/demo_data.py
 backend/tests/test_demo_data.py
+
+# documentação de trabalho com o Claude (planos, specs, HANDOFF): só local
+docs/superpowers/
