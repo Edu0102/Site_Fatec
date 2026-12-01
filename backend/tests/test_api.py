@@ -13,7 +13,7 @@ def test_schema_created(app):
 
 def test_missing_secret_key(monkeypatch):
     monkeypatch.delenv("SECRET_KEY", raising=False)
-    monkeypatch.setattr("app.load_dotenv", lambda: None)  # ignore a real backend/.env
+    monkeypatch.setattr("app.load_dotenv", lambda *args, **kwargs: None)  # ignora um backend/.env real
     with pytest.raises(RuntimeError, match="SECRET_KEY"):
         create_app({"DATABASE": ":memory:"})
 
@@ -24,7 +24,7 @@ REQUIRED = {"error": "Name, email and password are required."}
 
 
 def as_root(app, client):
-    # Log in as an admin whose email doesn't clash with the users the sign-up tests create
+    # Loga como admin com um e-mail que não conflite com os usuários criados pelos testes de cadastro
     return login_admin(app, client, email="root@test.com", name="Root")
 
 
@@ -38,7 +38,7 @@ def test_sign_up_needs_admin(app, client):
 def test_register_ok(app, client):
     as_root(app, client)
     r = sign_up(client)
-    assert r.status_code == 200 and r.json == {"message": "User registered."}
+    assert r.status_code == 200 and r.json["message"] == "User registered." and isinstance(r.json["id"], int)
 
 
 def test_register_duplicate(app, client):
@@ -142,7 +142,7 @@ def test_departments_list(app, client):
     r = client.get("/api/departments")
     assert r.status_code == 200 and r.json == []
     client.post("/api/departments", json={"name": " IT ", "code": " ti "})
-    assert client.get("/api/departments").json == [{"id": 1, "name": "IT", "code": "TI", "isActive": True}]
+    assert client.get("/api/departments").json == [{"id": 1, "name": "IT", "code": "TI", "isActive": True, "icon": "bi-folder"}]
 
 
 def test_department_create(app, client):
@@ -152,9 +152,16 @@ def test_department_create(app, client):
     for code in ["TI", "Ti"]:
         r = client.post("/api/departments", json={"name": "Other", "code": code})
         assert r.status_code == 409 and r.json == {"error": "This department code already exists."}
-    for body in [{"name": "  ", "code": "X"}, {"name": "X", "code": " "}, {}]:
+    for body in [{"name": "  ", "code": "X"}, {}]:
         r = client.post("/api/departments", json=body)
-        assert r.status_code == 400 and r.json == {"error": "Name and code are required."}
+        assert r.status_code == 400 and r.json == {"error": "Name is required."}
+    # a página não tem campo de código: o código é opcional, e o ícone volta para uma pasta
+    assert client.post("/api/departments", json={"name": "Societário", "icon": "bi-building"}).status_code == 200
+    assert client.post("/api/departments", json={"name": "RH"}).status_code == 200  # vários departamentos sem código
+    assert client.post("/api/departments", json={"name": "X", "icon": "javascript:alert(1)"}).status_code == 200
+    rows = {d["name"]: d for d in client.get("/api/departments").json}
+    assert (rows["Societário"]["code"], rows["Societário"]["icon"]) == ("", "bi-building")
+    assert rows["X"]["icon"] == "bi-folder"
 
 
 def test_department_create_forbidden(client):
@@ -169,7 +176,7 @@ def test_stale_admin_cookie(app, client):
     login_admin(app, client)
     set_user(app, "ana@test.com", user_role="basic")
     assert client.post("/api/departments", json={"name": "IT", "code": "TI"}).status_code == 403
-    assert client.delete("/api/users/1/photo").status_code == 403  # role is read from the database on every request
+    assert client.delete("/api/users/1/photo").status_code == 403  # o papel é lido do banco a cada requisição
 
 
 def test_lone_surrogate_is_rejected(app, client):
@@ -190,7 +197,7 @@ def test_cookie_holds_only_id_and_version(app, client):
     register(client)
     login(client)
     payload = app.session_interface.get_signing_serializer(app).loads(client.get_cookie("site_auth").value)
-    assert {k for k in payload if not k.startswith("_")} == {"user_id", "sv"}  # "_permanent" is Flask's own flag
+    assert {k for k in payload if not k.startswith("_")} == {"user_id", "sv"}  # "_permanent" é a flag do próprio Flask
     assert "ana@test.com" not in str(payload)
 
 
@@ -210,5 +217,29 @@ def test_logout_kills_copied_cookie(app, client):
     thief.set_cookie("site_auth", copied)
     r = thief.get("/api/auth/me")
     assert r.status_code == 401 and r.json == {"error": "Not authenticated."}
-    login(client)  # logging in again still works
+    login(client)  # logar de novo continua funcionando
     assert client.get("/api/auth/me").status_code == 200
+
+
+def test_login_locks_after_five_failures(client):
+    register(client)
+    assert {login(client, password="wrongpassword").status_code for _ in range(5)} == {401}
+    r = login(client)  # senha certa, mas bloqueado
+    assert r.status_code == 429 and r.json == {"error": "Too many attempts. Try again in 15 minutes."}
+    register(client, email="bia@test.com")
+    assert login(client, email="bia@test.com").status_code == 200  # outros e-mails não são bloqueados
+
+
+def test_login_success_clears_failures(client):
+    register(client)
+    for _ in range(4):
+        login(client, password="wrongpassword")
+    assert login(client).status_code == 200
+    assert {login(client, password="wrongpassword").status_code for _ in range(4)} == {401}
+    assert login(client).status_code == 200
+
+
+def test_create_user_needs_valid_email(app, client):
+    login_admin(app, client)
+    r = sign_up(client, email="joao")
+    assert r.status_code == 400 and r.json == {"error": "Enter a valid email."}

@@ -4,107 +4,152 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="description" content="Consulte procedimentos, protocolos e documentos dos departamentos da F.R.Cont.">
-    <title>Central de POP's</title>
-    <link rel="stylesheet" href="../css/header.css">
-    <link rel="stylesheet" href="../css/centralpop.css">
-    <script src="../js/header.js?v=2" defer></script>
+    <title>Central de POPs · F.R.Cont WorkFlow</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <link rel="stylesheet" href="../css/style.css">
+    <link rel="stylesheet" href="../css/paginas.css">
+    <script src="../js/menu-usuario.js"></script>
+    <script src="/js/api.js"></script>
+    <script src="../js/header.js" defer></script>
+    <script src="../js/tour.js" defer></script>
+    <script src="../js/menu-lateral.js" defer></script>
     <script src="../js/centralpop.js" defer></script>
 </head>
-<body>
-    <main class="pagina-pop">
-        <a class="voltar" href="../index.html">Voltar ao hub inicial</a>
-        <br>
+<body class="com-menu">
 
-        <section class="cabecalho-pagina" aria-labelledby="titulo-pagina">
-            <span class="sobretitulo">DOCUMENTOS E PROCEDIMENTOS</span>
-            <h2 id="titulo-pagina">Central de POP's</h2>
-            <p>Encontre os procedimentos, protocolos e documentos de cada departamento.</p>
-        </section>
+    <script src="/js/menu.js" data-titulo="Central de POPs"></script>
 
-        <section class="painel-admin" aria-labelledby="titulo-admin">
-            <div>
-                <h3 id="titulo-admin">Área de gerenciamento</h3>
-                <p>Ative o modo de gerenciamento para adicionar ou remover documentos neste dispositivo.</p>
+    <main class="container">
+        <div class="tel-topo">
+            <div class="page-heading">
+                <h2 id="titulo-pagina">Central de POPs</h2>
+                <p class="subtitle">Procedimentos, protocolos e documentos de cada departamento.</p>
             </div>
-            <label class="alternador" for="modo-admin">
-                <input type="checkbox" id="modo-admin" aria-controls="form-documento">
-                <span class="trilho" aria-hidden="true"></span>
-                <span>Gerenciar documentos</span>
-            </label>
-        </section>
+            <button type="button" class="button button-primary" id="btn-adicionar-documento" data-so-admin>
+                <i class="bi bi-plus-lg" aria-hidden="true"></i> Adicionar documento
+            </button>
+        </div>
 
-        <nav class="grade-setores" id="grade-setores" aria-label="Departamentos">
-            <button class="setor selecionado" type="button" data-setor="Fiscal" aria-pressed="true">
-                <span class="icone-setor" aria-hidden="true">▤</span>
-                <span class="nome-setor">Departamento Fiscal</span>
-                <span class="contador" data-contador="Fiscal">0 documentos</span>
-            </button>
-            <button class="setor" type="button" data-setor="Pessoal" aria-pressed="false">
-                <span class="icone-setor" aria-hidden="true">♙</span>
-                <span class="nome-setor">Departamento Pessoal</span>
-                <span class="contador" data-contador="Pessoal">0 documentos</span>
-            </button>
-            <button class="setor" type="button" data-setor="Financeiro" aria-pressed="false">
-                <span class="icone-setor" aria-hidden="true">R$</span>
-                <span class="nome-setor">Departamento Financeiro</span>
-                <span class="contador" data-contador="Financeiro">0 documentos</span>
-            </button>
-            <button class="setor" type="button" data-setor="Contábil" aria-pressed="false">
-                <span class="icone-setor" aria-hidden="true">▥</span>
-                <span class="nome-setor">Departamento Contábil</span>
-                <span class="contador" data-contador="Contábil">0 documentos</span>
-            </button>
-            <button class="setor" type="button" data-setor="Regularização" aria-pressed="false">
-                <span class="icone-setor" aria-hidden="true">§</span>
-                <span class="nome-setor">Departamento de Regularização</span>
-                <span class="contador" data-contador="Regularização">0 documentos</span>
-            </button>
-        </nav>
+        <h3 class="secao-titulo">Departamentos</h3>
+        <!-- Os cards (.setor) são criados pelo centralpop.js a partir da lista de departamentos -->
+        <nav class="grade-setores" id="grade-setores" aria-label="Departamentos"></nav>
 
-        <section class="conteudo-setor" aria-labelledby="titulo-setor">
+        <section class="panel" aria-labelledby="titulo-setor">
             <div class="titulo-setor">
-                <div>
-                    <span class="sobretitulo">DEPARTAMENTO SELECIONADO</span>
-                    <h2 id="titulo-setor">Departamento Fiscal</h2>
-                </div>
+                <h3 id="titulo-setor">Fiscal</h3>
                 <label class="campo-pesquisa">
-                    <span aria-hidden="true">⌕</span>
+                    <i class="bi bi-search" aria-hidden="true"></i>
                     <input id="pesquisa-documento" type="search" placeholder="Buscar documento..." aria-label="Buscar documentos do departamento">
                 </label>
             </div>
 
-            <form id="form-documento" class="form-documento" hidden>
-                <h3>Adicionar documento</h3>
-                <div class="campos-form">
-                    <label for="nome-documento">Nome do documento
-                        <input id="nome-documento" name="nome" type="text" maxlength="150" placeholder="Ex.: Procedimento de apuração de impostos" required>
-                    </label>
-                    <label for="categoria-documento">Categoria
-                        <select id="categoria-documento" name="categoria">
-                            <option value="POP">POP</option>
-                            <option value="Protocolo">Protocolo</option>
-                            <option value="Manual">Manual</option>
-                            <option value="Formulário">Formulário</option>
-                            <option value="Outro documento">Outro documento</option>
-                        </select>
-                    </label>
-                    <label class="campo-arquivo" for="arquivo-documento">Arquivo
-                        <input id="arquivo-documento" name="arquivo" type="file" required>
-                    </label>
-                    <label for="observacao-documento">Observações <span>(opcional)</span>
-                        <input id="observacao-documento" name="observacao" type="text" maxlength="250" placeholder="Breve descrição do conteúdo">
-                    </label>
-                </div>
-                <button class="botao-principal" type="submit">＋ Adicionar ao departamento</button>
-                <p class="aviso-local">Os documentos ficam salvos apenas neste navegador e dispositivo. Para compartilhar arquivos com toda a equipe, será necessário um servidor com autenticação e controle de permissões.</p>
-            </form>
+            <div class="ferr-filtros filtros-documento" id="filtros-documento" role="group" aria-label="Filtrar por classificação"></div>
 
+            <p class="form-message" id="aviso-pop" role="status"></p>
             <div class="lista-documentos" id="lista-documentos" aria-live="polite"></div>
             <p class="vazio" id="mensagem-vazia">Ainda não há documentos cadastrados neste departamento.</p>
         </section>
     </main>
 
-<script src="../js/abaguia.js" defer></script>
+    <!-- Adicionar / editar documento (classificação e depósito do arquivo) -->
+    <dialog class="modal modal--larga" id="modal-documento">
+        <form id="form-documento" class="modal-conteudo">
+            <h2 id="modal-documento-titulo">Adicionar documento</h2>
+            <div class="form-stack">
+                <input type="hidden" id="documento-id">
+                <label for="nome-documento">Nome do documento</label>
+                <input id="nome-documento" name="nome" type="text" maxlength="150" placeholder="Ex.: Procedimento de apuração de impostos" required>
+
+                <label for="departamento-documento">Departamento</label>
+                <select id="departamento-documento" name="departamento"></select>
+
+                <span class="rotulo">Classificação</span>
+                <div class="presets" id="categoria-documento" role="radiogroup" aria-label="Classificação">
+                    <label class="preset"><input type="radio" name="categoria" value="POP" checked><span>POP</span></label>
+                    <label class="preset"><input type="radio" name="categoria" value="Protocolo"><span>Protocolo</span></label>
+                    <label class="preset"><input type="radio" name="categoria" value="Manual"><span>Manual</span></label>
+                    <label class="preset"><input type="radio" name="categoria" value="Formulário"><span>Formulário</span></label>
+                    <label class="preset"><input type="radio" name="categoria" value="Outro documento"><span>Outro documento</span></label>
+                </div>
+
+                <span class="rotulo">Arquivo <span class="muted">(opcional, até 20 MB)</span></span>
+                <input id="arquivo-documento" class="arquivo-escondido" name="arquivo" type="file" accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.odt,.ods,.txt,.png,.jpg,.jpeg">
+                <label class="zona-arquivo" for="arquivo-documento" id="zona-arquivo">
+                    <i class="bi bi-cloud-arrow-up" aria-hidden="true"></i>
+                    <span><strong>Clique para escolher</strong> ou arraste o arquivo aqui</span>
+                    <span class="muted">PDF, Office, texto ou imagem</span>
+                </label>
+                <!-- Arquivo escolhido (ou o atual, na edição): aparece no lugar da área acima -->
+                <div class="anexo" id="anexo" hidden>
+                    <span class="anexo-icone"><i class="bi bi-file-earmark-check" aria-hidden="true"></i></span>
+                    <div class="anexo-texto">
+                        <strong id="anexo-nome"></strong>
+                        <span class="anexo-info"><i class="bi bi-check-circle-fill" aria-hidden="true"></i> <span id="anexo-info"></span></span>
+                    </div>
+                    <button type="button" class="button button-light button-pequeno" id="anexo-trocar">Trocar</button>
+                    <button type="button" class="botao-icone botao-icone--perigo" id="anexo-remover" aria-label="Remover arquivo escolhido" title="Remover"><i class="bi bi-x-lg" aria-hidden="true"></i></button>
+                </div>
+
+                <label for="observacao-documento">Observações <span class="muted">(opcional)</span></label>
+                <textarea id="observacao-documento" name="observacao" maxlength="250" placeholder="Breve descrição do conteúdo"></textarea>
+
+                <label for="itens-checklist">Itens do checklist <span class="muted">(um por linha)</span></label>
+                <textarea id="itens-checklist" name="itens" rows="5" placeholder="Ex.: Conferir as notas fiscais do mês"></textarea>
+
+                <span class="rotulo">Links e contatos deste POP</span>
+                <input type="search" id="vinculos-busca" placeholder="Filtrar links e contatos" aria-label="Filtrar links e contatos" autocomplete="off">
+                <div class="vinculos" id="vinculos-lista"></div>
+                <p class="form-message" id="documento-mensagem" role="alert"></p>
+            </div>
+            <div class="modal-acoes">
+                <button type="button" class="button button-light" data-fechar>Cancelar</button>
+                <button type="submit" class="button button-primary">Salvar</button>
+            </div>
+        </form>
+    </dialog>
+
+    <!-- Novo / editar departamento (menu flutuante) -->
+    <dialog class="modal" id="modal-departamento">
+        <form id="form-departamento" class="modal-conteudo">
+            <h2 id="modal-departamento-titulo">Novo departamento</h2>
+            <div class="form-stack">
+                <input type="hidden" id="departamento-original">
+                <label for="departamento-nome">Nome</label>
+                <input type="text" id="departamento-nome" maxlength="40" placeholder="Ex.: Societário" autocomplete="off" required>
+                <span class="rotulo">Ícone</span>
+                <div class="presets" role="radiogroup" aria-label="Ícone do departamento">
+                    <label class="preset preset--icone"><input type="radio" name="departamento-icone" value="bi-receipt" aria-label="Recibo"><span title="Recibo"><i class="bi bi-receipt" aria-hidden="true"></i></span></label>
+                    <label class="preset preset--icone"><input type="radio" name="departamento-icone" value="bi-people" aria-label="Pessoas"><span title="Pessoas"><i class="bi bi-people" aria-hidden="true"></i></span></label>
+                    <label class="preset preset--icone"><input type="radio" name="departamento-icone" value="bi-currency-dollar" aria-label="Dinheiro"><span title="Dinheiro"><i class="bi bi-currency-dollar" aria-hidden="true"></i></span></label>
+                    <label class="preset preset--icone"><input type="radio" name="departamento-icone" value="bi-journal-text" aria-label="Livro"><span title="Livro"><i class="bi bi-journal-text" aria-hidden="true"></i></span></label>
+                    <label class="preset preset--icone"><input type="radio" name="departamento-icone" value="bi-patch-check" aria-label="Selo"><span title="Selo"><i class="bi bi-patch-check" aria-hidden="true"></i></span></label>
+                    <label class="preset preset--icone"><input type="radio" name="departamento-icone" value="bi-briefcase" aria-label="Pasta"><span title="Pasta"><i class="bi bi-briefcase" aria-hidden="true"></i></span></label>
+                    <label class="preset preset--icone"><input type="radio" name="departamento-icone" value="bi-building" aria-label="Prédio"><span title="Prédio"><i class="bi bi-building" aria-hidden="true"></i></span></label>
+                    <label class="preset preset--icone"><input type="radio" name="departamento-icone" value="bi-bank" aria-label="Banco"><span title="Banco"><i class="bi bi-bank" aria-hidden="true"></i></span></label>
+                    <label class="preset preset--icone"><input type="radio" name="departamento-icone" value="bi-calculator" aria-label="Calculadora"><span title="Calculadora"><i class="bi bi-calculator" aria-hidden="true"></i></span></label>
+                    <label class="preset preset--icone"><input type="radio" name="departamento-icone" value="bi-file-earmark-text" aria-label="Documento"><span title="Documento"><i class="bi bi-file-earmark-text" aria-hidden="true"></i></span></label>
+                    <label class="preset preset--icone"><input type="radio" name="departamento-icone" value="bi-gear" aria-label="Engrenagem"><span title="Engrenagem"><i class="bi bi-gear" aria-hidden="true"></i></span></label>
+                    <label class="preset preset--icone"><input type="radio" name="departamento-icone" value="bi-star" aria-label="Estrela"><span title="Estrela"><i class="bi bi-star" aria-hidden="true"></i></span></label>
+                </div>
+                <p class="form-message" id="departamento-mensagem" role="alert"></p>
+            </div>
+            <div class="modal-acoes">
+                <button type="button" class="button button-light" data-fechar>Cancelar</button>
+                <button type="submit" class="button button-primary">Salvar</button>
+            </div>
+        </form>
+    </dialog>
+
+    <dialog class="modal" id="modal-departamento-excluir">
+        <div class="modal-conteudo">
+            <h2 id="departamento-excluir-titulo">Desativar departamento</h2>
+            <p class="aviso-perigo" id="departamento-excluir-aviso"></p>
+            <div class="modal-acoes">
+                <button type="button" class="button button-light" data-fechar>Cancelar</button>
+                <button type="button" class="button button-perigo" id="departamento-confirmar-exclusao">Desativar</button>
+            </div>
+        </div>
+    </dialog>
 
 </body>
 </html>

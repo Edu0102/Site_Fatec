@@ -11,31 +11,40 @@ bp = Blueprint("users", __name__)
 @bp.get("/users")
 @login_required
 def list_users():
-    """Names of all active users."""
+    """Nomes de todos os usuários ativos."""
     return jsonify(users.active_names())
 
 
 @bp.post("/users")
 @role_required("admin")
 def create_user():
-    """Admins create a basic user after validating name, email and password."""
+    """Admins criam um usuário básico depois de validar nome, e-mail e senha."""
     name, email, password = json_field("name"), json_field("email"), json_field("password")
     if not name.strip() or not email.strip() or not password.strip():
         return jsonify(error="Name, email and password are required."), 400
+    if "@" not in email:
+        return jsonify(error="Enter a valid email."), 400
     if len(password) < 8:
         return jsonify(error="Password must have at least 8 characters."), 400
-    if users.add(name.strip(), email.strip().lower(), hash_password(password)):
-        return jsonify(message="User registered.")
+    new_id = users.add(name.strip(), email.strip().lower(), hash_password(password))
+    if new_id:
+        return jsonify(message="User registered.", id=new_id)
     return jsonify(error="This email is already registered."), 409
 
 
 @bp.put("/users/<int:user_id>")
 @role_required("admin")
 def update_user(user_id):
-    """Admins change a user's role, active flag or password; never their own role or active flag."""
+    """Admins alteram nome, e-mail, papel, flag de ativo ou senha de um usuário; nunca o próprio papel ou flag de ativo."""
     body = json_body()
-    if not {"role", "isActive", "password"} & set(body):
+    if not {"name", "email", "role", "isActive", "password"} & set(body):
         return jsonify(error="Nothing to change."), 400
+    name = json_field("name").strip() if "name" in body else None
+    if name == "":
+        return jsonify(error="Name can't be empty."), 400
+    email = json_field("email").strip().lower() if "email" in body else None
+    if email is not None and "@" not in email:
+        return jsonify(error="Enter a valid email."), 400
     role = json_field("role").strip().lower() if "role" in body else None
     if role is not None and role not in ("admin", "basic"):
         return jsonify(error="Role must be admin or basic."), 400
@@ -47,6 +56,12 @@ def update_user(user_id):
         return jsonify(error="Password must have at least 8 characters."), 400
     if user_id == session["user_id"] and (role is not None or is_active is not None):
         return jsonify(error="You can't change your own role or active status."), 409
+    if name is not None or email is not None:
+        result = users.update_profile(user_id, name, email)
+        if result == "not_found":
+            return jsonify(error="User not found."), 404
+        if result == "conflict":
+            return jsonify(error="This email is already registered."), 409
     changed = users.update(user_id, role, None if is_active is None else int(is_active),
                            hash_password(password) if password else None, is_active is not None or password is not None)
     return (jsonify(message="User updated."), 200) if changed else (jsonify(error="User not found."), 404)
@@ -55,14 +70,14 @@ def update_user(user_id):
 @bp.get("/admin/users")
 @role_required("admin")
 def admin_list_users():
-    """Admins see every account with id, email, role and active flag."""
+    """Admins veem todas as contas com id, e-mail, papel e flag de ativo."""
     return jsonify(users.list_all())
 
 
 @bp.put("/me/password")
 @login_required
 def change_my_password():
-    """Change your own password; other devices are logged out, this one stays in."""
+    """Altera a própria senha; os outros dispositivos são desconectados, este continua conectado."""
     current, new = json_field("currentPassword"), json_field("newPassword")
     if not verify_password(current, current_user()["user_password_hash"]):
         return jsonify(error="Current password is wrong."), 400

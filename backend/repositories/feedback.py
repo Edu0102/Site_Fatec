@@ -3,14 +3,14 @@ from repositories import users, utc_now
 
 
 def _to_json(r):
-    """One feedback row as the camelCase dict the frontend expects."""
+    """Uma linha de feedback como o dict em camelCase que o frontend espera."""
     return {"id": r["feedback_id"], "userId": r["user_id"], "popId": r["pop_id"], "answeredBy": r["answered_by"],
             "description": r["feedback_description"], "status": r["feedback_status"], "answer": r["feedback_answer"],
             "createdAtUtc": r["created_at_utc"], "answeredAtUtc": r["answered_at_utc"]}
 
 
 def add(user_id, pop_id, description):
-    """Insert an open feedback item and return its new id."""
+    """Insere um feedback aberto e retorna seu novo id."""
     db = get_db()
     cur = db.execute(
         'INSERT INTO "Feedback" (user_id, pop_id, feedback_description, feedback_status, created_at_utc) '
@@ -20,7 +20,7 @@ def add(user_id, pop_id, description):
 
 
 def get_list(user_id=None):
-    """Feedback newest first; only this user's when user_id is given."""
+    """Feedbacks do mais recente para o mais antigo; só os deste usuário quando user_id for informado."""
     rows = get_db().execute(
         'SELECT * FROM "Feedback" WHERE (? IS NULL OR user_id = ?) ORDER BY feedback_id DESC',
         (user_id, user_id)).fetchall()
@@ -28,7 +28,7 @@ def get_list(user_id=None):
 
 
 def _outcome(cur, feedback_id):
-    """Commit and turn an UPDATE guarded by "not closed" into "ok", "conflict" (closed) or "not_found"."""
+    """Confirma e transforma um UPDATE protegido por "not closed" em "ok", "conflict" (fechado) ou "not_found"."""
     db = get_db()
     db.commit()
     if cur.rowcount:
@@ -38,7 +38,7 @@ def _outcome(cur, feedback_id):
 
 
 def answer(actor_user_id, feedback_id, answer):
-    """Answer a feedback item if the actor is an active admin and it is not closed."""
+    """Responde a um feedback se quem executa for um admin ativo e ele não estiver fechado."""
     if not users.is_active_admin(actor_user_id):
         return "forbidden"
     cur = get_db().execute(
@@ -48,7 +48,7 @@ def answer(actor_user_id, feedback_id, answer):
 
 
 def close(actor_user_id, feedback_id):
-    """Close a feedback item if the actor is an active admin and it is not already closed."""
+    """Fecha um feedback se quem executa for um admin ativo e ele ainda não estiver fechado."""
     if not users.is_active_admin(actor_user_id):
         return "forbidden"
     cur = get_db().execute(

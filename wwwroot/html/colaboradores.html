@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Colaboradores · F.R.Cont WorkFlow</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <link rel="stylesheet" href="../css/style.css">
+    <link rel="stylesheet" href="../css/paginas.css">
+    <script src="../js/menu-usuario.js"></script>
+    <script src="/js/api.js"></script>
+    <script src="../js/header.js" defer></script>
+    <script src="../js/tour.js" defer></script>
+    <script src="../js/menu-lateral.js" defer></script>
+    <script src="../js/colaboradores.js" defer></script>
+    <script src="/js/colaboradores-api.js" defer></script>
+</head>
+<body class="pagina-funcionarios com-menu">
+
+    <script src="/js/menu.js" data-titulo="Colaboradores"></script>
+
+    <main class="container">
+
+        <!-- ================= VISTA 1: LISTA ================= -->
+        <section id="vista-lista">
+
+            <div class="func-topo">
+                <div class="page-heading">
+                    <h2>Colaboradores</h2>
+                    <p class="subtitle">Cadastro, departamentos e acessos da equipe.</p>
+                </div>
+                <button type="button" class="button button-primary" data-abrir="modal-adicionar" data-so-admin>
+                    <i class="bi bi-plus-lg" aria-hidden="true"></i> Adicionar colaborador
+                </button>
+            </div>
+
+            <div class="summary-grid summary-grid--2" data-so-admin>
+                <div class="summary-card">
+                    <span class="summary-icon icon-blue"><i class="bi bi-people" aria-hidden="true"></i></span>
+                    <div><span class="summary-label">Total</span><strong id="resumo-total">–</strong></div>
+                </div>
+                <div class="summary-card">
+                    <span class="summary-icon icon-blue"><i class="bi bi-clock-history" aria-hidden="true"></i></span>
+                    <div><span class="summary-label">Acesso temporário</span><strong id="resumo-temporarios">–</strong></div>
+                </div>
+            </div>
+
+            <div class="abas" role="tablist" data-so-admin>
+                <button type="button" class="aba aba--ativa" role="tab" aria-selected="true" data-aba="painel-funcionarios">Colaboradores</button>
+                <button type="button" class="aba" role="tab" aria-selected="false" data-aba="painel-setores">Departamentos</button>
+            </div>
+
+            <!-- Aba Colaboradores -->
+            <div class="panel" id="painel-funcionarios" data-so-admin>
+                <div class="filtros-func">
+                    <label class="campo-pesquisa">
+                        <i class="bi bi-search" aria-hidden="true"></i>
+                        <span class="sr-only">Buscar colaborador</span>
+                        <input type="search" id="busca-funcionario" placeholder="Buscar por nome ou e-mail">
+                    </label>
+                    <label class="sr-only" for="filtro-setor">Departamento</label>
+                    <select id="filtro-setor">
+                        <option value="">Todos os departamentos</option>
+                    </select>
+                    <label class="opcoes"><input type="checkbox" id="mostrar-inativos"> Mostrar inativos</label>
+                </div>
+
+                <div class="tabela-rolagem">
+                    <table class="func-tabela">
+                        <thead>
+                            <tr>
+                                <th>Nome</th>
+                                                                <th>Departamentos</th>
+                                <th>Acesso temporário</th>
+                                                                <th><span class="sr-only">Ações</span></th>
+                            </tr>
+                        </thead>
+                        <tbody id="lista-funcionarios">
+                        </tbody>
+                    </table>
+                </div>
+                <div class="empty-state" id="lista-vazia" hidden>
+                    <i class="bi bi-search empty-icon" aria-hidden="true"></i>
+                    <strong>Nenhum colaborador encontrado</strong>
+                    <p>Tente outro nome ou limpe os filtros.</p>
+                </div>
+            </div>
+
+            <!-- Aba Departamentos (somente visualização; criar/editar fica em POPs) -->
+            <div id="painel-setores" hidden>
+                <div class="setores-grade" id="lista-setores">
+                </div>
+            </div>
+        </section>
+
+        <!-- ================= VISTA 2: FICHA ================= -->
+        <section id="vista-ficha" hidden data-so-admin>
+            <button type="button" class="button button-light voltar-lista" id="voltar-lista">
+                <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" d="m15 6-6 6 6 6"/></svg>
+                Voltar à lista
+            </button>
+
+            <div class="ficha">
+                <!-- Coluna esquerda -->
+                <aside class="ficha-lateral">
+                    <div class="panel ficha-perfil">
+                        <span class="func-avatar func-avatar--grande" id="ficha-iniciais"></span>
+                        <h2 id="ficha-nome"></h2>
+                        <ul class="ficha-contato">
+                            <li><i class="bi bi-envelope" aria-hidden="true"></i><span id="ficha-email"></span></li>
+                            <li><i class="bi bi-shield" aria-hidden="true"></i><span id="ficha-papel-atual"></span></li>
+                        </ul>
+                    </div>
+                    <div class="ficha-botoes">
+                        <button type="button" class="button button-light" data-abrir="modal-editar"><i class="bi bi-pencil" aria-hidden="true"></i> Editar dados</button>
+                        <button type="button" class="button button-light" data-abrir="modal-senha"><i class="bi bi-key" aria-hidden="true"></i> Redefinir senha</button>
+                        <button type="button" class="button button-light" data-abrir="modal-papel" id="ficha-papel" hidden><i class="bi bi-shield-lock" aria-hidden="true"></i> <span id="ficha-papel-rotulo">Tornar administrador</span></button>
+                        <button type="button" class="button button-primary" id="ficha-reativar" hidden><i class="bi bi-person-check" aria-hidden="true"></i> Reativar colaborador</button>
+                        <button type="button" class="button button-perigo" data-abrir="modal-excluir" id="ficha-desativar"><i class="bi bi-person-slash" aria-hidden="true"></i> Desativar colaborador</button>
+                    </div>
+                </aside>
+
+                <!-- Coluna direita -->
+                <div class="ficha-principal">
+
+                    <section class="panel">
+                        <div class="panel-heading"><div><h3>Departamentos fixos</h3><p class="muted">Departamentos aos quais o colaborador pertence.</p></div></div>
+                        <div class="chips-remover" id="ficha-setores-fixos"></div>
+                        <div class="linha-form">
+                            <label class="sr-only" for="atribuir-setor">Departamento</label>
+                            <select id="atribuir-setor"><option value="">Escolha um departamento</option></select>
+                            <button type="button" class="button button-light" id="atribuir-botao">Atribuir departamento</button>
+                        </div>
+                    </section>
+
+                    <section class="panel">
+                        <div class="panel-heading"><div><h3>Acesso temporário</h3><p class="muted">Dá acesso total a outro departamento e expira sozinho na data final.</p></div></div>
+
+                        <ul class="lista-temp" id="lista-temp"></ul>
+
+                        <div class="form-temp">
+                            <h4>Conceder novo acesso</h4>
+                            <div class="form-stack">
+                                <label for="temp-setor">Departamento</label>
+                                <select id="temp-setor"><option value="">Escolha um departamento</option></select>
+
+                                <span class="rotulo">Período</span>
+                                <div class="presets" id="temp-presets" role="radiogroup" aria-label="Período do acesso">
+                                    <label class="preset"><input type="radio" name="temp-periodo" value="0"><span>Hoje</span></label>
+                                    <label class="preset"><input type="radio" name="temp-periodo" value="7"><span>1 semana</span></label>
+                                    <label class="preset"><input type="radio" name="temp-periodo" value="15"><span>15 dias</span></label>
+                                    <label class="preset"><input type="radio" name="temp-periodo" value="30"><span>30 dias</span></label>
+                                    <label class="preset"><input type="radio" name="temp-periodo" value="custom"><span>Personalizado</span></label>
+                                </div>
+
+                                <div class="datas">
+                                    <div><label for="temp-inicio">De</label><input type="date" id="temp-inicio"></div>
+                                    <div><label for="temp-fim">Até</label><input type="date" id="temp-fim"></div>
+                                </div>
+                                <p class="form-message" id="temp-mensagem" role="alert"></p>
+                            </div>
+                            <button type="button" class="button button-primary" id="temp-conceder">Conceder acesso</button>
+                        </div>
+                    </section>
+
+                    <section class="panel">
+                        <div class="panel-heading"><div><h3>Colegas dos mesmos departamentos</h3><p class="muted">Quem divide departamento com este colaborador.</p></div></div>
+                        <div class="colegas" id="ficha-colegas"></div>
+                    </section>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- ================= MODAIS ================= -->
+    <dialog class="modal modal--larga" id="modal-adicionar">
+        <div class="modal-conteudo">
+            <h2>Adicionar colaborador</h2>
+            <div class="form-stack">
+                <label for="novo-nome">Nome</label>
+                <input type="text" id="novo-nome" placeholder="Nome e sobrenome">
+                <label for="novo-email">E-mail</label>
+                <input type="email" id="novo-email" placeholder="nome@empresa.com">
+                <span class="rotulo">Departamentos fixos</span>
+                <div class="checks" id="novo-setores"></div>
+                <label for="novo-senha">Senha inicial</label>
+                <input type="text" id="novo-senha" placeholder="Senha temporária">
+                <p class="form-message" id="novo-mensagem" role="alert"></p>
+            </div>
+            <div class="modal-acoes">
+                <button type="button" class="button button-light" data-fechar>Cancelar</button>
+                <button type="button" class="button button-primary" id="novo-salvar">Salvar</button>
+            </div>
+        </div>
+    </dialog>
+
+    <dialog class="modal modal--larga" id="modal-editar">
+        <div class="modal-conteudo">
+            <h2>Editar dados</h2>
+            <div class="form-stack">
+                <label for="edit-nome">Nome</label>
+                <input type="text" id="edit-nome">
+                <label for="edit-email">E-mail</label>
+                <input type="email" id="edit-email">
+                <p class="form-message" id="edit-mensagem" role="alert"></p>
+            </div>
+            <div class="modal-acoes">
+                <button type="button" class="button button-light" data-fechar>Cancelar</button>
+                <button type="button" class="button button-primary" id="edit-salvar">Salvar</button>
+            </div>
+        </div>
+    </dialog>
+
+    <dialog class="modal" id="modal-senha">
+        <div class="modal-conteudo">
+            <h2>Redefinir senha</h2>
+            <div class="form-stack">
+                <label for="senha-temporaria">Nova senha temporária</label>
+                <input type="text" id="senha-temporaria" placeholder="Digite a nova senha">
+                <p class="form-message" id="senha-mensagem" role="alert"></p>
+            </div>
+            <div class="modal-acoes">
+                <button type="button" class="button button-light" data-fechar>Cancelar</button>
+                <button type="button" class="button button-primary" id="senha-redefinir">Redefinir</button>
+            </div>
+        </div>
+    </dialog>
+
+    <dialog class="modal" id="modal-papel">
+        <div class="modal-conteudo">
+            <h2 id="papel-titulo">Tornar administrador</h2>
+            <p class="muted" id="papel-texto"></p>
+            <p class="form-message" id="papel-mensagem" role="alert"></p>
+            <div class="modal-acoes">
+                <button type="button" class="button button-light" data-fechar>Cancelar</button>
+                <button type="button" class="button button-primary" id="papel-confirmar">Confirmar</button>
+            </div>
+        </div>
+    </dialog>
+
+    <dialog class="modal" id="modal-excluir">
+        <div class="modal-conteudo">
+            <h2>Desativar colaborador</h2>
+            <p class="muted" id="desativar-texto">O colaborador não conseguirá mais entrar. Você pode reativá-lo depois.</p>
+            <p class="form-message" id="desativar-mensagem" role="alert"></p>
+            <div class="modal-acoes">
+                <button type="button" class="button button-light" data-fechar>Cancelar</button>
+                <button type="button" class="button button-perigo" id="desativar-confirmar">Desativar</button>
+            </div>
+        </div>
+    </dialog>
+</body>
+</html>

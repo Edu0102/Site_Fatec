@@ -9,7 +9,7 @@ FORBIDDEN = {"error": "Forbidden."}
 
 
 def current_user():
-    """The logged-in user's row from the database (cached per request); None if the session is not valid."""
+    """O registro do usuário logado no banco (em cache por requisição); None se a sessão não for válida."""
     if "current_user" not in g:
         user = users.get_by_id(session["user_id"]) if "user_id" in session else None
         valid = user is not None and user["is_active"] == 1 and session.get("sv") == user["user_session_version"]
@@ -18,7 +18,7 @@ def current_user():
 
 
 def login_required(view):
-    """Answer 401 JSON unless the session belongs to an active user with the current session version."""
+    """Responde 401 em JSON, a menos que a sessão pertença a um usuário ativo com a versão de sessão atual."""
     @wraps(view)
     def wrapper(*args, **kwargs):
         if current_user() is None:
@@ -29,7 +29,7 @@ def login_required(view):
 
 
 def role_required(role):
-    """Answer 401 if not logged in, 403 if the user's role in the database is not `role`."""
+    """Responde 401 se não estiver logado, 403 se o papel do usuário no banco não for `role`."""
     def decorator(view):
         @login_required
         @wraps(view)

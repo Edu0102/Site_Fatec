@@ -15,6 +15,7 @@ CREATE TABLE IF NOT EXISTS "Department"(
 	"department_name"	TEXT NOT NULL,
 	"department_code"	TEXT UNIQUE,
 	"is_active"	INTEGER,
+	"department_icon"	TEXT NOT NULL DEFAULT 'bi-folder',
 	"created_at_utc"	TEXT,
 	"updated_at_utc"	TEXT,
 	PRIMARY KEY("department_id" AUTOINCREMENT)
@@ -37,6 +38,9 @@ CREATE TABLE IF NOT EXISTS "Pop" (
     "pop_title" TEXT NOT NULL,
     "pop_description" TEXT,
     "pop_file_path" TEXT,
+    "pop_file_name" TEXT,
+    "pop_file_size" INTEGER,
+    "pop_category" TEXT NOT NULL DEFAULT 'POP',
     "pop_version" TEXT,
     "pop_status" TEXT NOT NULL DEFAULT 'draft' CHECK ("pop_status" IN ('draft','published','archived')),
     "created_at_utc" TEXT,
@@ -46,15 +50,43 @@ CREATE TABLE IF NOT EXISTS "Pop" (
 );
 CREATE TABLE IF NOT EXISTS "Link" (
     "link_id" INTEGER PRIMARY KEY AUTOINCREMENT,
+    "link_title" TEXT NOT NULL,
+    "link_description" TEXT NOT NULL DEFAULT '',
     "link_path" TEXT NOT NULL UNIQUE,
+    "link_subject" TEXT NOT NULL DEFAULT '',
     "created_at_utc" TEXT,
     "updated_at_utc" TEXT
 );
 CREATE TABLE IF NOT EXISTS "PhoneNumber" (
     "phone_id" INTEGER PRIMARY KEY AUTOINCREMENT,
-    "phone_number" TEXT NOT NULL UNIQUE,
+    "contact_name" TEXT NOT NULL,
+    "department_id" INTEGER,
+    "phone_extension" TEXT NOT NULL DEFAULT '',
+    "phone_number" TEXT NOT NULL DEFAULT '',
+    "contact_email" TEXT NOT NULL DEFAULT '',
     "created_at_utc" TEXT,
-    "updated_at_utc" TEXT
+    "updated_at_utc" TEXT,
+    FOREIGN KEY ("department_id") REFERENCES "Department"("department_id")
+);
+CREATE TABLE IF NOT EXISTS "Tag" (
+    "tag_id" INTEGER PRIMARY KEY AUTOINCREMENT,
+    "tag_scope" TEXT NOT NULL CHECK ("tag_scope" IN ('link', 'phone')),
+    "tag_name" TEXT NOT NULL COLLATE NOCASE,
+    UNIQUE ("tag_scope", "tag_name")
+);
+CREATE TABLE IF NOT EXISTS "LinkTag" (
+    "link_id" INTEGER NOT NULL,
+    "tag_id" INTEGER NOT NULL,
+    PRIMARY KEY ("link_id", "tag_id"),
+    FOREIGN KEY ("link_id") REFERENCES "Link"("link_id"),
+    FOREIGN KEY ("tag_id") REFERENCES "Tag"("tag_id")
+);
+CREATE TABLE IF NOT EXISTS "PhoneTag" (
+    "phone_id" INTEGER NOT NULL,
+    "tag_id" INTEGER NOT NULL,
+    PRIMARY KEY ("phone_id", "tag_id"),
+    FOREIGN KEY ("phone_id") REFERENCES "PhoneNumber"("phone_id"),
+    FOREIGN KEY ("tag_id") REFERENCES "Tag"("tag_id")
 );
 CREATE TABLE IF NOT EXISTS "PopLink" (
     "pop_link_id" INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -126,5 +158,34 @@ CREATE TABLE IF NOT EXISTS "UserPhoto" (
     "photo_data" BLOB NOT NULL,
     "photo_content_type" TEXT NOT NULL CHECK ("photo_content_type" IN ('image/jpeg','image/png','image/webp')),
     "updated_at_utc" TEXT,
+    FOREIGN KEY ("user_id") REFERENCES "User"("user_id")
+);
+CREATE TABLE IF NOT EXISTS "Tool" (
+    "tool_id" INTEGER PRIMARY KEY AUTOINCREMENT,
+    "created_by" INTEGER NOT NULL,
+    "tool_name" TEXT NOT NULL,
+    "tool_description" TEXT,
+    "tool_url" TEXT NOT NULL,
+    "tool_category" TEXT,
+    "tool_icon" TEXT,
+    "created_at_utc" TEXT,
+    "updated_at_utc" TEXT,
+    FOREIGN KEY ("created_by") REFERENCES "User"("user_id")
+);
+CREATE TABLE IF NOT EXISTS "ToolUsage" (
+    "user_id" INTEGER NOT NULL,
+    "tool_id" INTEGER NOT NULL,
+    "open_count" INTEGER NOT NULL DEFAULT 0,
+    "last_opened_at_utc" TEXT,
+    PRIMARY KEY ("user_id", "tool_id"),
+    FOREIGN KEY ("user_id") REFERENCES "User"("user_id"),
+    FOREIGN KEY ("tool_id") REFERENCES "Tool"("tool_id")
+);
+CREATE TABLE IF NOT EXISTS "PersonalTask" (
+    "task_id" INTEGER PRIMARY KEY AUTOINCREMENT,
+    "user_id" INTEGER NOT NULL,
+    "task_text" TEXT NOT NULL,
+    "is_done" INTEGER NOT NULL DEFAULT 0,
+    "created_at_utc" TEXT,
     FOREIGN KEY ("user_id") REFERENCES "User"("user_id")
 );

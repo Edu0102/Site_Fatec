@@ -1,0 +1,298 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Manual técnico · F.R.Cont WorkFlow</title>
+<link rel="stylesheet" href="manual.css">
+</head>
+<body>
+
+<header class="capa">
+    <img class="logo" src="../../wwwroot/assets/Logo.svg" alt="F.R.Cont">
+    <h1>Manual de instalação e manutenção</h1>
+    <p class="subtitulo">F.R.Cont WorkFlow · para quem instala e mantém o servidor</p>
+    <p class="meta">Público: técnico responsável pelo PC do servidor. Os comandos são para o PowerShell, aberto como administrador.</p>
+    <ol class="sumario">
+        <li>Requisitos do PC</li>
+        <li>Estrutura de pastas</li>
+        <li>Instalação passo a passo</li>
+        <li>Rede Privada</li>
+        <li>IP reservado no roteador</li>
+        <li>Primeiro acesso e senha do administrador</li>
+        <li>Atualização</li>
+        <li>Backup e restauração</li>
+        <li>Logs</li>
+        <li>Esqueci a senha do administrador</li>
+        <li>Problemas comuns</li>
+        <li>Desinstalação</li>
+        <li>Decisões de segurança</li>
+    </ol>
+</header>
+
+<h2>1. Requisitos do PC</h2>
+<ul>
+    <li>PC com Windows 10 ou Windows 11, usado só como servidor do escritório.</li>
+    <li>Sempre ligado, com o Windows iniciando sem ninguém logado. O portal sobe sozinho; não é preciso entrar na conta do Windows.</li>
+    <li>Conectado à rede do escritório. De preferência por cabo; se for Wi-Fi, a rede precisa ser a mesma usada pela equipe.</li>
+    <li>Uma conta do Windows com privilégio de administrador, para rodar a instalação e os comandos do <code>FRCont.exe</code>.</li>
+    <li>Porta 80 livre (ou 8080, que o instalador usa se a 80 estiver ocupada).</li>
+    <li>Não é preciso instalar Python. O pacote traz tudo o que o portal precisa.</li>
+</ul>
+
+<h2>2. Estrutura de pastas</h2>
+<p>A instalação fica em <code>C:\FRCONT WORKFLOW</code>. Os dados ficam separados do programa, para que uma atualização nunca mexa neles. O instalador restringe a pasta inteira a SYSTEM (a conta do Windows que roda o portal) e aos administradores do PC; as outras contas do computador não conseguem abrir os arquivos.</p>
+<pre class="arvore">C:\FRCONT WORKFLOW\
+├── database\        database.db (usuários, POPs, links, contatos, fotos dos colaboradores...)
+├── Pop\             arquivos enviados nos POPs (nome interno: pop-&lt;id&gt;-&lt;hex&gt;.&lt;ext&gt;)
+├── system\          FRCont.exe e _internal\ (Python, páginas, CSS, JS, logo, schema.sql)
+│   ├── .env         SECRET_KEY e PORTA (gerados na instalação; preservados nas atualizações)
+│   ├── .instalado   marcador da primeira instalação (não apague)
+│   └── logs\        frcont.log (rotativo)
+└── backups\         criada pelo comando de backup</pre>
+<div class="aviso atencao">
+    <p><strong>Não apague</strong> <code>database\</code>, <code>Pop\</code>, <code>backups\</code> nem <code>system\.env</code>. Sem o <code>.env</code>, a chave de sessão muda e todos precisam entrar de novo; sem <code>database\</code> e <code>Pop\</code>, o portal começa vazio.</p>
+</div>
+
+<h2>3. Instalação passo a passo</h2>
+<p>O instalador (<code>instalar.ps1</code>) fica na pasta do pacote, ao lado de <code>system\</code>. Ele serve para a primeira instalação e para as atualizações.</p>
+<ol class="passos">
+    <li>Copie a pasta do pacote (<code>FRCont WorkFlow</code>, gerada pelo <code>build.ps1</code>) para o PC do servidor, por exemplo na Área de Trabalho.</li>
+    <li>Abra o PowerShell como administrador: clique com o botão direito no menu Iniciar (ou digite <em>PowerShell</em> na busca), escolha <em>Executar como administrador</em> e confirme.</li>
+    <li>Rode os comandos (troque o caminho pelo da sua pasta; as aspas são obrigatórias por causa do espaço):
+        <pre>Set-ExecutionPolicy -Scope Process Bypass
+cd "C:\Users\SEU-USUARIO\Desktop\FRCont WorkFlow"
+.\instalar.ps1</pre>
+        <p><code>-Scope Process</code> vale só para esta janela do PowerShell.</p>
+    </li>
+    <li>Responda às perguntas do instalador. O quadro abaixo lista o que cada mensagem significa.</li>
+    <li>No fim, anote o endereço mostrado (pelo nome do PC e pelo IP) e a porta, se não for 80.</li>
+</ol>
+
+<table>
+    <thead>
+        <tr><th>Mensagem ou pergunta</th><th>O que significa</th><th>O que fazer</th></tr>
+    </thead>
+    <tbody>
+        <tr>
+            <td><code>Execute como administrador...</code></td>
+            <td>A janela não está como administrador.</td>
+            <td>Feche e repita o passo 2.</td>
+        </tr>
+        <tr>
+            <td><code>Tarefa 'FRCont WorkFlow' já existe: atualizando a instalação.</code></td>
+            <td>É uma atualização, não a primeira instalação.</td>
+            <td>Nada. O instalador faz backup e para o portal antes de trocar o programa.</td>
+        </tr>
+        <tr>
+            <td><code>Arquivo .env criado (PORTA=80)</code> ou <code>PORTA=8080</code></td>
+            <td>Primeira instalação. O <code>.env</code> recebe uma chave aleatória e a porta.</td>
+            <td>Anote a porta. Se aparecer <em>A porta 80 está ocupada</em>, o portal usa 8080 e o endereço ganha <code>:8080</code>.</td>
+        </tr>
+        <tr>
+            <td><code>A rede '...' está como Pública. ... Mudar para Privada? (S/N)</code></td>
+            <td>Com a rede Pública, a regra de firewall não vale e a equipe não consegue entrar.</td>
+            <td>Digite <strong>S</strong>. Veja a seção "Rede Privada" para conferir depois.</td>
+        </tr>
+        <tr>
+            <td><code>Primeira instalação: criando o administrador (Enter aceita os padrões).</code> E-mail, Nome e Senha</td>
+            <td>Cria a conta inicial de administrador. A senha não aparece enquanto você digita.</td>
+            <td>Enter aceita os padrões: <code>admin@test.com</code>, <code>Administrador</code> e <code>Senha123</code>. Troque a senha depois da demonstração.</td>
+        </tr>
+        <tr>
+            <td><code>Não foi possível criar o administrador (código 1). O admin já existe? Continuar mesmo assim? (S/N)</code> (o número do código varia). Antes disso, o programa imprime <code>Este e-mail já está cadastrado.</code></td>
+            <td>Já existe um administrador com esse e-mail (instalação anterior que falhou no meio, por exemplo).</td>
+            <td><strong>S</strong> se o administrador já existe e você sabe a senha. Caso contrário, <strong>N</strong> e investigue.</td>
+        </tr>
+        <tr>
+            <td><code>Falha ao criar o POP tutorial</code></td>
+            <td>A primeira instalação parou antes do fim, e o marcador <code>.instalado</code> não foi criado.</td>
+            <td>Corrija a causa e rode <code>.\instalar.ps1</code> de novo: ele tenta a primeira instalação outra vez.</td>
+        </tr>
+        <tr>
+            <td><code>O portal não respondeu em 30 s.</code></td>
+            <td>A tarefa foi iniciada, mas o portal não subiu.</td>
+            <td>Veja o log indicado na mensagem (<code>system\logs\frcont.log</code>). Veja também "Problemas comuns".</td>
+        </tr>
+        <tr>
+            <td><code>Troque a senha do admin depois da demonstração.</code></td>
+            <td>Aviso de fechamento da primeira instalação.</td>
+            <td>Faça a troca conforme a seção 6.</td>
+        </tr>
+    </tbody>
+</table>
+<p>O instalador não toca no <code>.env</code> nem na pasta <code>logs\</code> quando já existem, e só cria o administrador e o POP tutorial na primeira instalação (marcador <code>system\.instalado</code>). Por isso pode ser rodado de novo sem perda de dados.</p>
+
+<h2>4. Rede Privada</h2>
+<p>A regra de firewall criada pelo instalador vale só para a rede marcada como <strong>Privada</strong>. Numa rede Pública, o portal pode até estar no ar, mas os outros computadores não conseguem abrir.</p>
+<ol class="passos">
+    <li>Abra <em>Configurações</em> (Windows + I) &gt; <em>Rede e Internet</em> &gt; <em>Ethernet</em> ou <em>Wi-Fi</em>, conforme a conexão do servidor.</li>
+    <li>Na opção de perfil de rede, escolha <strong>Privada</strong> (rede de confiança).</li>
+    <li>Para conferir pelo PowerShell:
+        <pre>Get-NetConnectionProfile | Select-Object Name, NetworkCategory</pre>
+        <p>A coluna <code>NetworkCategory</code> precisa mostrar <code>Private</code>.</p>
+    </li>
+</ol>
+
+<h2>5. IP reservado no roteador</h2>
+<p>O endereço IP do servidor já foi <strong>reservado no roteador</strong> (endereço fixo no DHCP). Assim ele não muda quando o roteador reinicia, e o endereço que a equipe usa continua valendo.</p>
+<ul>
+    <li>Para ver o IP atual do servidor, rode <code>ipconfig</code> no PowerShell e anote o <em>Endereço IPv4</em> da conexão ativa.</li>
+    <li>No painel do roteador (geralmente <code>http://192.168.0.1</code> ou <code>192.168.1.1</code>, conforme o modelo), procure a lista de <em>reservas de DHCP</em> ou <em>endereços fixos</em>. O PC do servidor deve aparecer com o IP anotado e com o endereço MAC da placa de rede.</li>
+    <li>Se o IP do servidor mudar, o endereço com IP deixa de funcionar para a equipe. Corrija a reserva no roteador antes de qualquer outra coisa.</li>
+</ul>
+
+<h2>6. Primeiro acesso e senha do administrador</h2>
+<p>De qualquer computador da rede do escritório, abra o navegador e digite o endereço que o instalador mostra, por exemplo <code>http://NOME-DO-SERVIDOR</code> ou <code>http://192.168.0.50</code> (com <code>:8080</code> se a porta for 8080). Entre com a conta inicial:</p>
+<figure class="pequena">
+    <img src="img/login.png" alt="Tela de login">
+    <figcaption>Tela de entrada do portal (dados de exemplo).</figcaption>
+</figure>
+<ul>
+    <li>E-mail: <code>admin@test.com</code></li>
+    <li>Senha: <code>Senha123</code></li>
+</ul>
+<div class="aviso perigo">
+    <p><strong>Troque a senha do administrador depois da demonstração.</strong> Essa senha é padrão e está escrita neste manual. Qualquer pessoa que a conheça e alcance o portal pode entrar como administrador.</p>
+</div>
+<p><strong>Como trocar:</strong> no portal, clique no nome do usuário no canto inferior do menu lateral e escolha <em>Alterar senha</em>. Informe a senha atual, a nova e confirme em <em>Salvar</em>. A nova senha precisa ter pelo menos 8 caracteres.</p>
+<p>Na demonstração, a contadora (dona do escritório) é cadastrada em <em>Colaboradores</em>. A equipe também é cadastrada ali, pela mesma tela.</p>
+
+<h2>7. Atualização</h2>
+<p>Para atualizar o programa, use o pacote novo com o mesmo instalador. O portal fica fora do ar por alguns instantes, então avise a equipe antes.</p>
+<ol class="passos">
+    <li>Copie o pacote novo (a pasta <code>FRCont WorkFlow</code> gerada pelo <code>build.ps1</code>) para o PC do servidor.</li>
+    <li>Abra o PowerShell como administrador, vá até a pasta do pacote novo e rode <code>.\instalar.ps1</code>.</li>
+    <li>O instalador faz sozinho, nesta ordem: backup (<code>FRCont.exe backup</code>, se já houver banco de dados; se o backup falhar, a atualização para aqui), para a tarefa, espera o <code>FRCont.exe</code> sair, troca o conteúdo de <code>system\</code> preservando <code>.env</code> e <code>logs\</code>, e inicia a tarefa de novo.</li>
+    <li>Confira o endereço no fim da mensagem e entre no portal.</li>
+</ol>
+<p><code>database\</code>, <code>Pop\</code>, <code>backups\</code>, <code>system\.env</code> e <code>system\logs\</code> <strong>não são alterados</strong> por uma atualização.</p>
+
+<h2>8. Backup e restauração</h2>
+<p>O backup é um comando e funciona com o portal no ar. Ele cria uma pasta datada em <code>backups\</code> com:</p>
+<ul>
+    <li><code>database.db</code>, copiado com a própria ferramenta de cópia do banco de dados (segura mesmo com o portal em uso);</li>
+    <li>uma cópia completa da pasta <code>Pop\</code>.</li>
+</ul>
+
+<h3>Fazer o backup</h3>
+<pre>cd "C:\FRCONT WORKFLOW\system"
+.\FRCont.exe backup</pre>
+<p>O comando imprime o caminho da pasta criada, por exemplo <code>C:\FRCONT WORKFLOW\backups\2026-11-29_2230</code>. Dois backups no mesmo minuto ganham o sufixo <code>-2</code>, <code>-3</code> etc. Se ainda não houver banco de dados, o comando avisa <em>Banco de dados não encontrado</em> e sai com erro; isso é normal numa instalação que nunca foi usada.</p>
+
+<h3>Guardar uma cópia fora do PC</h3>
+<p>Uma cópia que fica só no próprio PC não protege contra defeito no disco. Copie a pasta do backup para um pendrive ou para a nuvem (OneDrive, Google Drive etc.):</p>
+<pre>Copy-Item -LiteralPath "C:\FRCONT WORKFLOW\backups\2026-11-29_2230" -Destination "E:\Backups FRCont" -Recurse</pre>
+<p>Troque <code>E:</code> pela letra do pendrive. A pasta <code>backups\</code> cresce com o tempo: depois de guardar uma cópia fora, apague as antigas.</p>
+
+<h3>Agendar o backup (opcional)</h3>
+<p>Para rodar o backup todos os dias sem lembrar: no <em>Agendador de Tarefas</em>, clique em <em>Criar Tarefa Básica</em>, dê o nome <em>FRCont backup</em>, escolha <em>Diariamente</em> no horário desejado e <em>Iniciar um programa</em> com:</p>
+<ul>
+    <li>Programa ou script: <code>C:\FRCONT WORKFLOW\system\FRCont.exe</code></li>
+    <li>Adicionar argumentos: <code>backup</code></li>
+    <li>Iniciar em: <code>C:\FRCONT WORKFLOW\system</code></li>
+</ul>
+<p>O agendamento só cria as pastas em <code>backups\</code>; a cópia para pendrive ou nuvem continua manual.</p>
+
+<h3>Restaurar um backup</h3>
+<div class="aviso atencao">
+    <p>A restauração troca os dados atuais pelos do backup. Tudo o que foi feito depois daquele backup se perde. Antes de começar, copie <code>database\</code> e <code>Pop\</code> atuais para um lugar seguro.</p>
+</div>
+<ol class="passos">
+    <li>Pare o portal: no <em>Agendador de Tarefas</em>, em <em>Biblioteca do Agendador</em>, clique com o botão direito em <strong>FRCont WorkFlow</strong> e escolha <em>Finalizar</em>. Confirme no Gerenciador de Tarefas que o <code>FRCont.exe</code> saiu.</li>
+    <li>Troque os dados pelos do backup (troque a pasta de exemplo pela sua):
+        <pre>$b = "C:\FRCONT WORKFLOW\backups\2026-11-29_2230"
+Copy-Item -LiteralPath "$b\database.db" -Destination "C:\FRCONT WORKFLOW\database\database.db" -Force
+Remove-Item -LiteralPath "C:\FRCONT WORKFLOW\Pop" -Recurse -Force
+Copy-Item -LiteralPath "$b\Pop" -Destination "C:\FRCONT WORKFLOW\Pop" -Recurse</pre>
+    </li>
+    <li>Inicie o portal: no Agendador, clique com o botão direito em <strong>FRCont WorkFlow</strong> e escolha <em>Executar</em>. Ou reinicie o PC.</li>
+    <li>Confira no navegador se o portal abre e se os POPs aparecem.</li>
+</ol>
+
+<h2>9. Logs</h2>
+<p>O portal grava em <code>C:\FRCONT WORKFLOW\system\logs\frcont.log</code> o início e a parada do programa e os erros. Não registra cada requisição. O arquivo gira sozinho: ao chegar a 1 MB, o atual passa a ser <code>frcont.log.1</code> e um novo começa. São mantidos o arquivo atual e até 5 arquivos antigos (<code>.1</code> a <code>.5</code>), de 1 MB cada. Para ver as últimas linhas:</p>
+<pre>Get-Content "C:\FRCONT WORKFLOW\system\logs\frcont.log" -Tail 50</pre>
+<p>Em caso de erro, o log é o primeiro lugar a olhar. Procure por linhas com <code>ERROR</code>.</p>
+
+<h2>10. Esqueci a senha do administrador</h2>
+<p>Se a senha do administrador for esquecida, o técnico redefine pelo PowerShell. O portal não precisa ser parado.</p>
+<ol class="passos">
+    <li>Abra o PowerShell como administrador.</li>
+    <li>Vá até a pasta do programa e rode o comando com o e-mail da conta:
+        <pre>cd "C:\FRCONT WORKFLOW\system"
+.\FRCont.exe redefinir-senha admin@test.com</pre>
+    </li>
+    <li>Digite a nova senha duas vezes (não aparece na tela). Ela precisa ter pelo menos 8 caracteres.</li>
+    <li>A mensagem <em>Senha redefinida.</em> confirma. As sessões abertas dessa conta são encerradas.</li>
+</ol>
+<p>Mensagens possíveis: <em>E-mail não encontrado.</em> (confira a grafia do e-mail), <em>As senhas não conferem.</em> e <em>A senha precisa de pelo menos 8 caracteres.</em> Em todos esses casos o comando sai sem alterar nada.</p>
+<p>Para as outras contas, o administrador redefine a senha em <em>Colaboradores</em>, sem precisar do técnico.</p>
+
+<h2>11. Problemas comuns</h2>
+<table>
+    <thead>
+        <tr><th>Sintoma</th><th>Causa provável</th><th>O que fazer</th></tr>
+    </thead>
+    <tbody>
+        <tr>
+            <td>O portal não abre nem no próprio PC do servidor</td>
+            <td>A tarefa não está rodando ou o programa falhou ao iniciar.</td>
+            <td>No Agendador, veja o status de <strong>FRCont WorkFlow</strong>. Para iniciar: <code>Start-ScheduledTask -TaskName "FRCont WorkFlow"</code>. Veja o log (seção 9).</td>
+        </tr>
+        <tr>
+            <td>Abre no PC do servidor, mas não nos outros</td>
+            <td>Rede marcada como Pública, ou o nome do servidor não é resolvido na rede.</td>
+            <td>Confira a rede como Privada (seção 4). Teste pelo IP. Teste a conexão pela porta: <code>Test-NetConnection NOME-DO-SERVIDOR -Port 80</code>.</td>
+        </tr>
+        <tr>
+            <td>Porta ocupada (o portal não sobe ou o instalador avisou)</td>
+            <td>Outro programa usa a porta 80 (IIS, por exemplo).</td>
+            <td>Veja quem usa a porta: <code>Get-NetTCPConnection -LocalPort 80 -State Listen</code>. Para mudar a porta do portal: edite <code>system\.env</code> (linha <code>PORTA=</code>); depois rode <code>.\instalar.ps1</code> como administrador, na pasta do pacote. Ele recria a regra de firewall com a nova porta e reinicia o portal. Avise a equipe do novo endereço. Só reiniciar a tarefa não basta: a regra de firewall fica com a porta antiga.</td>
+        </tr>
+        <tr>
+            <td>O PC reiniciou e o portal demorou a voltar</td>
+            <td>A tarefa só inicia 30 s depois do Windows ligar. Se o portal cair, a tarefa o reinicia em cerca de 1 minuto.</td>
+            <td>Espere cerca de 1 minuto depois que o computador ligar. Se não voltar, veja o log.</td>
+        </tr>
+        <tr>
+            <td>Regra de firewall sumiu</td>
+            <td>Reinstalação com a regra removida ou perfil de rede alterado.</td>
+            <td>Rode <code>.\instalar.ps1</code> de novo: ele recria a regra <em>FRCont WorkFlow</em> (só perfil Privado).</td>
+        </tr>
+        <tr>
+            <td>Tela mostra <em>Muitas tentativas erradas. Tente de novo em 15 minutos.</em></td>
+            <td>Cinco senhas erradas seguidas para o mesmo e-mail, a partir do mesmo computador. O bloqueio dura 15 minutos.</td>
+            <td>Esperar 15 minutos. Para liberar na hora, reinicie o portal (Finalizar e depois Executar a tarefa). O bloqueio fica na memória do programa e zera a cada reinício.</td>
+        </tr>
+        <tr>
+            <td>Backup diz <em>Banco de dados não encontrado</em></td>
+            <td>Nenhum dado foi criado ainda (instalação nova).</td>
+            <td>Normal. Faça o backup depois do primeiro uso.</td>
+        </tr>
+        <tr>
+            <td>A atualização diz que o programa antigo não pôde ser removido</td>
+            <td>O <code>FRCont.exe</code> continua aberto (ou um arquivo de <code>system\</code> está em uso).</td>
+            <td>Finalize a tarefa e o processo, feche o que estiver usando a pasta e rode o instalador de novo.</td>
+        </tr>
+    </tbody>
+</table>
+
+<h2>12. Desinstalação</h2>
+<p>O <code>desinstalar.ps1</code>, na pasta do pacote, remove a tarefa agendada e a regra de firewall. <strong>Não apaga os dados</strong>: <code>database\</code>, <code>Pop\</code>, <code>backups\</code> e <code>system\</code> continuam no lugar. Para apagar tudo, a pasta <code>C:\FRCONT WORKFLOW</code> precisa ser removida à mão, depois de um backup guardado fora do PC.</p>
+
+<h2>13. Decisões de segurança</h2>
+<ul>
+    <li><strong>Só rede local.</strong> O portal escuta em todas as interfaces, mas a regra de firewall vale só para a rede Privada. Não faça redirecionamento de porta no roteador: o portal não é pensado para a internet.</li>
+    <li><strong>HTTP, sem certificado.</strong> A conexão não é criptografada. Por isso o acesso fica restrito à rede do escritório. O cookie de sessão não tem a marca <code>Secure</code>, pelo mesmo motivo. Se um dia o acesso sair da rede local, a primeira coisa a fazer é colocar HTTPS.</li>
+    <li><strong>Senhas com PBKDF2.</strong> As senhas são guardadas como hash PBKDF2 com 600 mil iterações. Ninguém, nem o técnico, consegue ler a senha; só redefini-la (seção 10).</li>
+    <li><strong>Bloqueio de login.</strong> Cinco senhas erradas para o mesmo e-mail, a partir do mesmo computador, bloqueiam a tentativa por 15 minutos. O contador fica na memória e zera ao reiniciar o portal (seção 11).</li>
+    <li><strong>Permissões da pasta.</strong> O instalador restringe <code>C:\FRCONT WORKFLOW</code> a SYSTEM e aos administradores do PC. Outras contas locais não leem o <code>.env</code>, o banco nem os POPs, e não conseguem trocar o programa. Isso é aplicado em toda instalação e atualização.</li>
+    <li><strong>Sessão de 8 horas sem uso.</strong> A sessão é renovada a cada requisição; só expira depois de 8 horas sem atividade, e aí o usuário entra de novo.</li>
+    <li><strong>SECRET_KEY no <code>.env</code>.</strong> É a chave que assina os cookies. Não a compartilhe nem a coloque em e-mails. Se for trocada, todas as sessões caem.</li>
+    <li><strong>Limites de envio.</strong> Arquivos de POP têm até 20 MB; fotos de perfil, até 2 MB.</li>
+    <li><strong>Trocar a senha padrão</strong> depois da demonstração (seção 6).</li>
+</ul>
+
+</body>
+</html>

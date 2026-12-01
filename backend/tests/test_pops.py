@@ -42,16 +42,16 @@ def test_item_result_unique(app, client):
 
 
 def test_pop_visibility(app, client):
-    register(client)                          # user 1
-    register(client, email="b@test.com")      # user 2
+    register(client)                          # usuário 1
+    register(client, email="b@test.com")      # usuário 2
     pub, draft, other = make_pop(app), make_pop(app, status="draft"), make_pop(app)
     give_access(app, 2, pub)
     give_access(app, 2, draft)
     with app.app_context():
         assert pops.get_visible(pub, 2, "basic") is not None
-        assert pops.get_visible(draft, 2, "basic") is None          # not published
-        assert pops.get_visible(other, 2, "basic") is None          # no department access
-        assert pops.get_visible(other, 2, "admin") is not None      # admins see everything
+        assert pops.get_visible(draft, 2, "basic") is None          # não publicado
+        assert pops.get_visible(other, 2, "basic") is None          # sem acesso por departamento
+        assert pops.get_visible(other, 2, "admin") is not None      # admins veem tudo
         assert pops.get_visible(draft, 1, "admin") is not None
         assert pops.get_visible(999, 1, "admin") is None
 

@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Lista telefônica · F.R.Cont WorkFlow</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <link rel="stylesheet" href="../css/style.css">
+    <link rel="stylesheet" href="../css/paginas.css">
+    <script src="../js/menu-usuario.js"></script>
+    <script src="/js/api.js"></script>
+    <script src="../js/header.js" defer></script>
+    <script src="../js/tour.js" defer></script>
+    <script src="../js/menu-lateral.js" defer></script>
+    <script src="../js/seletor-tags.js" defer></script>
+    <script src="../js/listatelefonica.js" defer></script>
+    <script src="../js/listatelefonica-api.js" defer></script>
+</head>
+<body class="pagina-telefones com-menu">
+
+    <script src="/js/menu.js" data-titulo="Lista telefônica"></script>
+
+    <main class="container">
+
+        <div class="tel-topo">
+            <div class="page-heading">
+                <h2>Ramais e contatos</h2>
+                <p class="subtitle">Ramais e contatos da empresa.</p>
+            </div>
+            <button type="button" class="button button-primary" id="btn-adicionar-contato" data-so-admin>
+                <i class="bi bi-plus-lg" aria-hidden="true"></i> Adicionar contato
+            </button>
+        </div>
+
+        <div class="pesquisa">
+            <label class="sr-only" for="busca-contato">Buscar contato</label>
+            <input type="search" id="busca-contato" placeholder="Buscar por nome, ramal ou telefone" autocomplete="off">
+        </div>
+
+        <div class="conteudo">
+            <aside class="filtros-lateral">
+                <h3>Filtros</h3>
+                <div id="filtros-contato" role="group" aria-label="Filtrar por tag"></div>
+                <form class="filtro-novo" id="form-filtro-contato" data-so-admin>
+                    <label class="sr-only" for="novo-filtro-contato">Novo filtro</label>
+                    <input type="text" id="novo-filtro-contato" placeholder="Novo filtro" maxlength="40" autocomplete="off">
+                    <button type="submit" class="button button-light button-pequeno" aria-label="Adicionar filtro"><i class="bi bi-plus-lg" aria-hidden="true"></i></button>
+                </form>
+            </aside>
+
+            <section>
+                <p class="tel-total"><span class="count-tag" id="total-contatos">0 contatos</span></p>
+                <div class="tel-lista" id="lista-contatos"></div>
+
+                <div class="empty-state" id="contatos-vazio">
+                    <i class="bi bi-telephone empty-icon" aria-hidden="true"></i>
+                    <strong>Nenhum contato cadastrado</strong>
+                    <p>Os contatos adicionados aparecem aqui.</p>
+                </div>
+                <div class="empty-state" id="contatos-sem-resultado" hidden>
+                    <i class="bi bi-search empty-icon" aria-hidden="true"></i>
+                    <strong>Nenhum contato encontrado</strong>
+                    <p>Tente outra busca ou desmarque os departamentos.</p>
+                </div>
+            </section>
+        </div>
+    </main>
+
+    <dialog class="modal modal--larga" id="modal-contato">
+        <div class="modal-conteudo">
+            <h2 id="modal-contato-titulo">Adicionar contato</h2>
+            <div class="form-stack">
+                <input type="hidden" id="contato-id">
+                <label for="contato-nome">Nome</label>
+                <input type="text" id="contato-nome" placeholder="Nome do contato" autocomplete="off">
+                <label for="contato-setor">Departamento</label>
+                <select id="contato-setor"></select>
+                <label for="contato-ramal">Ramal</label>
+                <input type="text" id="contato-ramal" inputmode="numeric" placeholder="Ramal" autocomplete="off">
+                <label for="contato-telefone">Telefone</label>
+                <input type="tel" id="contato-telefone" placeholder="(00) 00000-0000" autocomplete="off">
+                <label for="contato-email">E-mail</label>
+                <input type="email" id="contato-email" placeholder="nome@empresa.com" autocomplete="off">
+                <label id="contato-tags-rotulo">Tags</label>
+                <div id="contato-tags" role="group" aria-labelledby="contato-tags-rotulo"></div>
+                <p class="form-message" id="contato-mensagem" role="alert"></p>
+            </div>
+            <div class="modal-acoes">
+                <button type="button" class="button button-light" data-fechar>Cancelar</button>
+                <button type="button" class="button button-primary" id="contato-salvar">Salvar</button>
+            </div>
+        </div>
+    </dialog>
+
+    <dialog class="modal" id="modal-contato-excluir">
+        <div class="modal-conteudo">
+            <h2>Excluir contato</h2>
+            <p class="muted">Esta ação não pode ser desfeita.</p>
+            <div class="modal-acoes">
+                <button type="button" class="button button-light" data-fechar>Cancelar</button>
+                <button type="button" class="button button-perigo" id="contato-confirmar-exclusao">Excluir</button>
+            </div>
+        </div>
+    </dialog>
+</body>
+</html>

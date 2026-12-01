@@ -4,7 +4,7 @@ from db import get_db
 
 
 def add(pop_id, phone_id):
-    """Assign a phone number to a POP: "ok", "not_found" (POP or phone missing) or "conflict" (already assigned)."""
+    """Vincula um número de telefone a um POP: "ok", "not_found" (POP ou telefone ausente) ou "conflict" (já vinculado)."""
     db = get_db()
     try:
         db.execute('INSERT INTO "PopPhone" (pop_id, phone_id) VALUES (?, ?)', (pop_id, phone_id))
@@ -19,7 +19,7 @@ def add(pop_id, phone_id):
 
 
 def remove(pop_id, phone_id):
-    """Unassign a phone number from a POP; False if it was not assigned."""
+    """Desvincula um número de telefone de um POP; False se ele não estava vinculado."""
     db = get_db()
     cur = db.execute('DELETE FROM "PopPhone" WHERE pop_id = ? AND phone_id = ?', (pop_id, phone_id))
     db.commit()

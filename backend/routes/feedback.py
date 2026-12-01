@@ -10,7 +10,7 @@ bp = Blueprint("feedback", __name__)
 @bp.post("/feedback")
 @login_required
 def send_feedback():
-    """Send feedback, optionally about a POP the user can see."""
+    """Envia feedback, opcionalmente sobre um POP que o usuário pode ver."""
     description = json_field("description").strip()
     if not description:
         return jsonify(error="Description is required."), 400
@@ -27,7 +27,7 @@ def send_feedback():
 @bp.get("/feedback")
 @login_required
 def list_feedback():
-    """All feedback for admins, otherwise only the user's own, newest first."""
+    """Todo o feedback para admins; para os demais, só o próprio, do mais recente para o mais antigo."""
     only_mine = None if current_user()["user_role"] == "admin" else session["user_id"]
     return jsonify(feedback.get_list(only_mine))
 
@@ -35,7 +35,7 @@ def list_feedback():
 @bp.post("/feedback/<int:feedback_id>/answer")
 @login_required
 def answer_feedback(feedback_id):
-    """Answer a feedback item; the admin check is done against the database."""
+    """Responde a um feedback; a verificação de admin é feita no banco de dados."""
     answer = json_field("answer").strip()
     if not answer:
         return jsonify(error="Answer is required."), 400
@@ -46,6 +46,6 @@ def answer_feedback(feedback_id):
 @bp.post("/feedback/<int:feedback_id>/close")
 @login_required
 def close_feedback(feedback_id):
-    """Close a feedback item; the admin check is done against the database."""
+    """Fecha um feedback; a verificação de admin é feita no banco de dados."""
     result = feedback.close(session["user_id"], feedback_id)
     return to_http(result, "Feedback closed.", "Feedback not found.", "This feedback is already closed.")

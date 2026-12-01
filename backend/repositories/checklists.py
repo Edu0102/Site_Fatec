@@ -2,13 +2,13 @@ from db import get_db
 from repositories import utc_now
 
 def _to_dict(r):
-    """Checklist row → JSON-ready dict."""
+    """Linha de checklist → dict pronto para JSON."""
     return {"id": r["checklist_id"], "popId": r["pop_id"], "userId": r["user_id"], "description": r["checklist_description"],
             "createdAtUtc": r["created_at_utc"], "completedAtUtc": r["completed_at_utc"]}
 
 
 def create(pop_id, user_id, description):
-    """Start a checklist with one unchecked item per standard check of the POP, in one transaction; returns its id."""
+    """Inicia um checklist com um item desmarcado por verificação padrão do POP, em uma transação; retorna seu id."""
     db = get_db()
     with db:
         new_id = db.execute(
@@ -21,7 +21,7 @@ def create(pop_id, user_id, description):
 
 
 def get(checklist_id):
-    """One checklist with its items ordered by check order, or None."""
+    """Um checklist com seus itens ordenados pela ordem das verificações, ou None."""
     db = get_db()
     row = db.execute('SELECT checklist_id, pop_id, user_id, checklist_description, created_at_utc, completed_at_utc FROM "Checklist" WHERE checklist_id = ?', (checklist_id,)).fetchone()
     if row is None:
@@ -35,13 +35,15 @@ def get(checklist_id):
 
 
 def list_for_user(user_id):
-    """The user's checklists, newest first, without items."""
-    rows = get_db().execute('SELECT checklist_id, pop_id, user_id, checklist_description, created_at_utc, completed_at_utc FROM "Checklist" WHERE user_id = ? ORDER BY checklist_id DESC', (user_id,))
-    return [_to_dict(r) for r in rows]
+    """Os checklists do usuário, do mais recente para o mais antigo, sem itens, com o título do POP."""
+    rows = get_db().execute(
+        'SELECT c.checklist_id, c.pop_id, c.user_id, c.checklist_description, c.created_at_utc, c.completed_at_utc, p.pop_title '
+        'FROM "Checklist" c JOIN "Pop" p ON p.pop_id = c.pop_id WHERE c.user_id = ? ORDER BY c.checklist_id DESC', (user_id,))
+    return [{**_to_dict(r), "popTitle": r["pop_title"]} for r in rows]
 
 
 def _owned_state(checklist_id, user_id):
-    """"not_found" if the user doesn't own it, "conflict" if completed, else None."""
+    """"not_found" se o usuário não for o dono, "conflict" se já estiver concluído, senão None."""
     row = get_db().execute('SELECT completed_at_utc FROM "Checklist" WHERE checklist_id = ? AND user_id = ?',
                            (checklist_id, user_id)).fetchone()
     if row is None:
@@ -50,7 +52,7 @@ def _owned_state(checklist_id, user_id):
 
 
 def set_item(user_id, checklist_id, standard_check_id, is_checked):
-    """Tick or untick one item of the user's open checklist: "ok", "not_found" or "conflict"."""
+    """Marca ou desmarca um item do checklist aberto do usuário: "ok", "not_found" ou "conflict"."""
     db = get_db()
     with db:
         cur = db.execute(
@@ -61,7 +63,7 @@ def set_item(user_id, checklist_id, standard_check_id, is_checked):
 
 
 def complete(user_id, checklist_id):
-    """Mark the user's checklist completed: "ok", "not_found" or "conflict"."""
+    """Marca o checklist do usuário como concluído: "ok", "not_found" ou "conflict"."""
     db = get_db()
     with db:
         cur = db.execute('UPDATE "Checklist" SET completed_at_utc = ? WHERE checklist_id = ? AND user_id = ? '
@@ -70,7 +72,7 @@ def complete(user_id, checklist_id):
 
 
 def delete(user_id, checklist_id):
-    """Delete the user's own open checklist and its items: "ok", "not_found" or "conflict" (completed)."""
+    """Exclui o checklist aberto do próprio usuário e seus itens: "ok", "not_found" ou "conflict" (já concluído)."""
     db = get_db()
     with db:
         db.execute('DELETE FROM "ChecklistItemResult" WHERE checklist_id IN (SELECT checklist_id FROM "Checklist" '
@@ -81,7 +83,7 @@ def delete(user_id, checklist_id):
 
 
 def list_all():
-    """Every checklist, newest first, without items (admin follow-up)."""
+    """Todos os checklists, do mais recente para o mais antigo, sem itens (acompanhamento do admin)."""
     rows = get_db().execute('SELECT checklist_id, pop_id, user_id, checklist_description, created_at_utc, completed_at_utc '
                             'FROM "Checklist" ORDER BY checklist_id DESC')
     return [_to_dict(r) for r in rows]

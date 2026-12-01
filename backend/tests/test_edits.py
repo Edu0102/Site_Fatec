@@ -6,7 +6,7 @@ SELF = {"error": "You can't change your own role or active status."}
 # ---------- PUT /api/users/{id} ----------
 
 def two_users(app, client):
-    # Admin (user 1, logged in) and basic user 2 (bia@test.com, not logged in)
+    # Admin (usuário 1, logado) e usuário básico 2 (bia@test.com, não logado)
     login_admin(app, client)
     register(client, email="bia@test.com", name="Bia")
 
@@ -79,11 +79,13 @@ def test_department_edit(app, client):
     client.post("/api/departments", json={"name": "Fiscal", "code": "FS"})
     r = client.put("/api/departments/1", json={"name": " Tech ", "code": " tec ", "isActive": False})
     assert r.status_code == 200 and r.json == {"message": "Department updated."}
-    assert client.get("/api/departments").json[0] == {"id": 1, "name": "Tech", "code": "TEC", "isActive": False}
+    assert client.get("/api/departments").json[0] == {"id": 1, "name": "Tech", "code": "TEC", "isActive": False, "icon": "bi-folder"}
     r = client.put("/api/departments/1", json={"name": "Tech", "code": "fs", "isActive": True})
     assert r.status_code == 409 and r.json == {"error": "This department code already exists."}
     r = client.put("/api/departments/1", json={"name": " ", "code": "X", "isActive": True})
-    assert r.status_code == 400 and r.json == {"error": "Name and code are required."}
+    assert r.status_code == 400 and r.json == {"error": "Name is required."}
+    assert client.put("/api/departments/1", json={"name": "Tech", "isActive": True, "icon": "bi-gear"}).status_code == 200
+    assert client.get("/api/departments").json[0]["icon"] == "bi-gear"
     r = client.put("/api/departments/1", json={"name": "A", "code": "X"})
     assert r.status_code == 400 and r.json == {"error": "isActive must be true or false."}
     r = client.put("/api/departments/999", json={"name": "A", "code": "X", "isActive": True})
@@ -95,7 +97,7 @@ def test_department_edit(app, client):
 # ---------- PUT / DELETE /api/standard-checks/{id} ----------
 
 def pop_with_checks(app, client):
-    # Admin logged in; a published POP with checks 1 ("First") and 2 ("Second")
+    # Admin logado; um POP publicado com as verificações 1 ("First") e 2 ("Second")
     login_admin(app, client)
     pop = make_pop(app)
     client.post(f"/api/pops/{pop}/standard-checks", json={"checkText": "First", "checkOrder": 1})
@@ -148,4 +150,42 @@ def test_checklist_delete(app, client):
     assert r.status_code == 404 and r.json == {"error": "Checklist not found."}
     client.post(f"/api/pops/{pop}/checklists", json={})
     login_admin(app, client, email="admin@test.com")
-    assert client.delete("/api/checklists/3").status_code == 404  # only the owner deletes
+    assert client.delete("/api/checklists/3").status_code == 404  # só o dono exclui
+
+
+# ---------- nome e e-mail ----------
+
+def test_admin_edits_name_and_email(app, client):
+    two_users(app, client)
+    r = client.put("/api/users/2", json={"name": "  Beatriz ", "email": " BEA@test.com "})
+    assert r.status_code == 200 and r.json == {"message": "User updated."}
+    bia = [u for u in client.get("/api/admin/users").json if u["id"] == 2][0]
+    assert (bia["name"], bia["email"]) == ("Beatriz", "bea@test.com")
+    assert login(app.test_client(), "bea@test.com").status_code == 200
+
+
+def test_edit_validation(app, client):
+    two_users(app, client)
+    for body, error in [({"name": "  "}, "Name can't be empty."), ({"email": " "}, "Enter a valid email."),
+                        ({"email": "abc"}, "Enter a valid email."), ({"name": 5}, "Name can't be empty.")]:
+        r = client.put("/api/users/2", json=body)
+        assert r.status_code == 400 and r.json == {"error": error}, body
+
+
+def test_edit_email_conflict(app, client):
+    two_users(app, client)
+    r = client.put("/api/users/1", json={"email": " BIA@test.com "})
+    assert r.status_code == 409 and r.json == {"error": "This email is already registered."}
+    emails = sorted(u["email"] for u in client.get("/api/admin/users").json)
+    assert emails == ["ana@test.com", "bia@test.com"]
+
+
+def test_edit_missing_user(app, client):
+    two_users(app, client)
+    r = client.put("/api/users/999", json={"name": "X"})
+    assert r.status_code == 404 and r.json == {"error": "User not found."}
+
+
+def test_basic_cannot_edit_profile(app, client):
+    login_basic(client)
+    assert client.put("/api/users/1", json={"name": "X"}).status_code == 403
